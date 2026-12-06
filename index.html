@@ -164,10 +164,14 @@
   .rl-label{font-size:9.5px;font-weight:bold;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
   .rl-bar{width:96px;height:9px;border-radius:6px;background:#d9e7f0;box-shadow:inset 0 0 0 2px var(--ink);overflow:hidden;}
   #reloadFill{display:block;height:100%;width:100%;background:linear-gradient(180deg,#ffe486,#f0a92a);}
+  .compass{width:86px;height:86px;border:3px solid var(--ink);border-radius:50%;background:var(--paper);
+    box-shadow:4px 4px 0 rgba(15,34,48,.85);overflow:hidden;}
+  .compass canvas{display:block;width:100%;height:100%;}
   @media (max-width:520px){
     .rl-label{display:none;}
     .rl-bar{width:74px;}
     .reload-pill{padding:4px 9px;}
+    .compass{width:74px;height:74px;box-shadow:3px 3px 0 rgba(15,34,48,.85);}
   }
 
   /* ---------- extra prompts ---------- */
@@ -297,6 +301,7 @@
     <div class="gold-pill"><span class="coin"></span><span id="goldNum">0</span></div>
     <div class="gold-pill"><span>&#9875;</span><span id="fleetNum">0</span></div>
     <div class="reload-pill"><span class="rl-label">Broadside</span><span class="rl-bar"><span id="reloadFill"></span></span></div>
+    <div class="compass"><canvas id="compassCv" width="156" height="156"></canvas></div>
   </div>
   <div class="hud-right">
     <div id="windLabel">Wind NE 12 kn</div>
@@ -4514,6 +4519,7 @@ function render(){
   for(var t=0;t<texts.length;t++) drawText3D(texts[t]);
 
   if(G.ink > 0 && G.state === 'playing') drawInkHaze();
+  if(G.state === 'playing' && hudEl && !hudEl.classList.contains('hidden')) drawCompass();
   drawVignette();
 }
 
@@ -4604,6 +4610,66 @@ function frame(t){
    HUD & UI
    ============================================================ */
 var hudCache = { hp:null, gold:null, wind:null, sail:null, fleet:null, reload:null };
+/* ---------- compass ---------- */
+var compassCv = document.getElementById('compassCv');
+var hudEl = document.getElementById('hud');
+var compassCtx = compassCv && compassCv.getContext ? compassCv.getContext('2d') : null;
+var COMPASS_PTS = [['N',0],['E',Math.PI/2],['S',Math.PI],['W',-Math.PI/2]];
+function drawCompass(){
+  if(!compassCtx) return;
+  var c = compassCtx, S = 156, cx = S/2, cy = S/2, r = S/2 - 5;
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0, 0, S, S);
+
+  c.beginPath(); c.arc(cx, cy, r, 0, TAU);
+  c.fillStyle = '#eef7fc'; c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#0f2230'; c.stroke();
+
+  var bearing = player.angle + Math.PI/2;   // where the bow points, as a compass bearing
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(-bearing);
+
+  // eight ticks around the rim
+  for(var i=0;i<8;i++){
+    var a = i*TAU/8;
+    c.beginPath();
+    c.moveTo(Math.sin(a)*(r-3), -Math.cos(a)*(r-3));
+    c.lineTo(Math.sin(a)*(r-11), -Math.cos(a)*(r-11));
+    c.strokeStyle = '#9db6c4'; c.lineWidth = 2; c.stroke();
+  }
+
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for(var d=0; d<COMPASS_PTS.length; d++){
+    var label = COMPASS_PTS[d][0], ang = COMPASS_PTS[d][1];
+    var lx = Math.sin(ang)*(r-31), ly = -Math.cos(ang)*(r-31);
+    c.font = 'bold ' + (label === 'N' ? 30 : 24) + 'px Georgia, serif';
+    c.fillStyle = label === 'N' ? '#c9402f' : '#12293a';
+    c.fillText(label, lx, ly);
+  }
+  c.restore();
+
+  // gold dot: which way Port Royal lies
+  var portBearing = Math.atan2(port.y - player.y, port.x - player.x) + Math.PI/2;
+  var rel = portBearing - bearing;
+  var px = cx + Math.sin(rel)*(r-8), py = cy - Math.cos(rel)*(r-8);
+  c.beginPath(); c.arc(px, py, 5, 0, TAU);
+  c.fillStyle = '#efb52c'; c.fill();
+  c.lineWidth = 2; c.strokeStyle = '#0f2230'; c.stroke();
+
+  // fixed pointer at the top: the way the bow is pointing
+  c.beginPath();
+  c.moveTo(cx, cy - r + 1);
+  c.lineTo(cx - 8, cy - r + 13);
+  c.lineTo(cx + 8, cy - r + 13);
+  c.closePath();
+  c.fillStyle = '#ffd447'; c.fill();
+  c.lineWidth = 2; c.strokeStyle = '#0f2230'; c.stroke();
+
+  c.beginPath(); c.arc(cx, cy, 4.5, 0, TAU);
+  c.fillStyle = '#0f2230'; c.fill();
+}
+
 function syncHud(){
   var ratio = player.maxHp > 0 ? clamp(player.hp/player.maxHp, 0, 1) : 0;
   var pct = Math.round(ratio*100) + '%';
