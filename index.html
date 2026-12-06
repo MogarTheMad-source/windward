@@ -82,6 +82,12 @@
     background:radial-gradient(circle at 25% 0,rgba(43,179,232,.20),transparent 62%),
       radial-gradient(circle at 78% 12%,rgba(255,212,71,.28),transparent 58%);}
   .title-card > *{position:relative;z-index:1;}
+  .name-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px;
+    font-size:12.5px;font-weight:bold;letter-spacing:.04em;color:#40606f;}
+  .name-row input{font-family:inherit;font-size:15px;font-weight:bold;color:var(--ink);background:#fffdf5;
+    border:3px solid var(--ink);border-radius:10px;padding:8px 12px;width:min(190px, 44vw);
+    box-shadow:inset 0 0 0 2px rgba(15,34,48,.06);outline:none;text-align:center;}
+  .name-row input:focus{background:#fffaf0;box-shadow:0 0 0 4px rgba(255,212,71,.45);}
   .keys.touch-keys{display:none;}
   body.touch .keys:not(.touch-keys){display:none;}
   body.touch .keys.touch-keys{display:grid;}
@@ -269,6 +275,16 @@
     #tLeft{left:12px;}
   }
 
+  @media (max-width:560px){
+    .tabs{gap:6px;padding:0 14px;}
+    .tab{font-size:12px;padding:8px 10px;letter-spacing:.02em;}
+    .up-row{padding:10px 12px;gap:10px;flex-wrap:wrap;}
+    .up-name{flex-wrap:wrap;gap:6px;font-size:14px;}
+    .pips{gap:2px;}
+    .pip{width:9px;height:9px;border-radius:2px;}
+    .buy-btn{min-width:72px;font-size:12.5px;padding:8px 10px;}
+  }
+
   @media (max-width:780px){
     .shop-body{grid-template-columns:1fr;}
     .side-panel{order:-1;position:static;}
@@ -319,6 +335,9 @@
   <div class="title-card">
     <h1>Windward</h1>
     <p class="sub">A pirate's tale of gold, gunpowder, and unreasonably fancy sails.<br>Watch the wind, pick your canvas — the whole Caribbean is yours to roam.</p>
+    <label class="name-row">Ship's name
+      <input id="shipName" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Windward" />
+    </label>
     <div class="keys">
       <span><kbd>W</kbd><kbd>S</kbd> raise &amp; lower sail</span>
       <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> furled · half · full</span>
@@ -337,14 +356,15 @@
     </div>
     <button id="startBtn" class="big-btn">Set sail</button>
     <button id="installBtn" class="install-btn hidden">Install app</button>
-    <p class="save-note">Gold, upgrades and paintwork are saved on this device.</p>
+    <button id="newGameBtn" class="install-btn">New game</button>
+    <p class="save-note" id="titleStats">Gold, upgrades and paintwork are saved on this device.</p>
   </div>
 </div>
 
 <div id="shop" class="overlay hidden">
   <div class="shop-card">
     <div class="shop-head">
-      <div><h2>Shipyard</h2><p>Port Royal</p></div>
+      <div><h2>Shipyard</h2><p><span id="shopShipName">Windward</span> · Port Royal</p></div>
       <div class="gold-pill big"><span class="coin"></span><span id="shopGold">0</span></div>
     </div>
     <div class="tabs">
@@ -469,7 +489,9 @@ function defaultSave(){
     upgrades: { cannons:0, hull:0, sails:0, crew:0 },
     cosmetics: { sails:'crimson', flag:'skull', hull:'oak', trim:'brass' },
     unlocked: { sails:['crimson'], flag:['skull'], hull:['oak'], trim:['brass'] },
-    bestWave: 0
+    bestWave: 0,
+    name: 'Windward',
+    krakenWins: 0
   };
 }
 var save = defaultSave();
@@ -484,7 +506,9 @@ function loadSave(){
       upgrades: Object.assign(d.upgrades, p.upgrades || {}),
       cosmetics: Object.assign(d.cosmetics, p.cosmetics || {}),
       unlocked: Object.assign(d.unlocked, p.unlocked || {}),
-      bestWave: p.bestWave || 0
+      bestWave: p.bestWave || 0,
+      name: (typeof p.name === 'string' && p.name.trim()) ? p.name.trim().slice(0, 18) : 'Windward',
+      krakenWins: Math.max(0, (p.krakenWins|0) || 0)
     };
     ['cannons','hull','sails','crew'].forEach(function(k){
       save.upgrades[k] = clamp(save.upgrades[k]|0, 0, 5);
@@ -499,10 +523,10 @@ function persist(){
    Upgrades & cosmetics
    ============================================================ */
 var UPGRADES = {
-  cannons: { name:'Cannons', blurb:'Heavier iron and better powder. More damage — and a second gun per broadside at level 3.', max:5, cost:function(l){ return 45 + l*40; } },
-  hull:    { name:'Hull',    blurb:'Thicker oak planking between you and the sea.', max:5, cost:function(l){ return 40 + l*35; } },
-  sails:   { name:'Sails',   blurb:'Fresh canvas and tighter rigging. More speed and a livelier helm.', max:5, cost:function(l){ return 40 + l*35; } },
-  crew:    { name:'Crew',    blurb:'Practised gunners. Shorter reload between broadsides.', max:5, cost:function(l){ return 50 + l*45; } }
+  cannons: { name:'Cannons', blurb:'Heavier iron and better powder. More damage — and a second gun per broadside at level 3.', max:8, cost:function(l){ return 45 + l*40; } },
+  hull:    { name:'Hull',    blurb:'Thicker oak planking between you and the sea.', max:8, cost:function(l){ return 40 + l*35; } },
+  sails:   { name:'Sails',   blurb:'Fresh canvas and tighter rigging. More speed and a livelier helm.', max:8, cost:function(l){ return 40 + l*35; } },
+  crew:    { name:'Crew',    blurb:'Practised gunners. Shorter reload between broadsides.', max:8, cost:function(l){ return 50 + l*45; } }
 };
 
 var COSMETICS = {
@@ -551,7 +575,7 @@ function stats(){
     thrust: 470 + u.sails*55,
     turn: 2.15 + u.sails*0.06,
     damage: 11 + u.cannons*6,
-    reload: Math.max(0.24, 0.78 - u.crew*0.105),
+    reload: Math.max(0.26, 0.80 - u.crew*0.07),
     shots: 1 + (u.cannons >= 3 ? 1 : 0)
   };
 }
@@ -781,6 +805,7 @@ function bindHold(id, prop){
 }
 
 window.addEventListener('keydown', function(e){
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   var k = (e.key || '').toLowerCase();
   keys[k] = true;
   if(k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
@@ -1331,7 +1356,7 @@ function showDeadCard(){
   G.state = 'dead';
   var el = document.getElementById('deadSub');
   if(el){
-    el.innerHTML = 'The sea took your ship with <b>' + save.gold +
+    el.innerHTML = 'The <b>' + shipName() + '</b> slips beneath the waves with <b>' + save.gold +
       '</b> doubloons in the hold.<br>Your gold, your upgrades and your paintwork are waiting at Port Royal.';
   }
   show('deadScreen');
@@ -3420,14 +3445,19 @@ function spawnKraken(){
     puff(sharks[si].x, sharks[si].y, 6, '#d6eef7', 1.2);
     sharks.splice(si, 1);
   }
-  kraken = { x:kx, y:ky, hp:900, maxHp:900, t:0, slamT:2.2, hurt:0, arms:[],
-    whirl:null, whirlT:6, inkT:8, enraged:false };
+  var kLvl = 1 + (save.krakenWins|0);
+  var kHp = Math.round(900 * (1 + 0.30*(kLvl - 1)));
+  kraken = { x:kx, y:ky, hp:kHp, maxHp:kHp, t:0, slamT:2.2, hurt:0, arms:[],
+    whirl:null, whirlT:6, inkT:8, enraged:false, level:kLvl,
+    dmgMul: 1 + 0.16*(kLvl - 1), tempo: 1 + 0.07*(kLvl - 1),
+    speedMul: 1 + 0.06*(kLvl - 1), inkDur: Math.min(4.2, 2.8 + 0.2*(kLvl - 1)) };
   for(var i=0;i<8;i++){
     kraken.arms.push({ a: i/8*TAU + rand(-0.3,0.3), r: rand(35,120), up:0, slam:-1, hit:false, w: rand(0,TAU) });
   }
   G.ink = 0;
   hide('hint');
-  banner('The Kraken!', 'Something vast has come up from the deep');
+  banner(kLvl > 1 ? 'The Kraken — level ' + kLvl : 'The Kraken!',
+    kLvl > 1 ? 'Bigger, quicker and angrier than the one you sank' : 'Something vast has come up from the deep');
   sfx('death');
 }
 
@@ -3447,8 +3477,8 @@ function updateKraken(dt){
   }
 
   if(d > 250){
-    kraken.x += dx/d * (kraken.enraged ? 102 : 78) * dt;
-    kraken.y += dy/d * (kraken.enraged ? 102 : 78) * dt;
+    kraken.x += dx/d * (kraken.enraged ? 102 : 78) * (kraken.speedMul || 1) * dt;
+    kraken.y += dy/d * (kraken.enraged ? 102 : 78) * (kraken.speedMul || 1) * dt;
   }
   for(var ki=0;ki<islands.length;ki++) pushOut(kraken, islands[ki].x, islands[ki].y, islands[ki].r + 80);
   pushOut(kraken, port.x, port.y, port.r + 80);
@@ -3469,7 +3499,7 @@ function updateKraken(dt){
         splash(sx, sy);
         G.shake = Math.max(G.shake, 7);
         if(dist2(sx, sy, player.x, player.y) < 138*138 && player.alive){
-          player.hp -= kraken.enraged ? 16 : 12;
+          player.hp -= Math.round((kraken.enraged ? 16 : 12) * (kraken.dmgMul || 1));
           player.hitFlash = 0.32;
           player.lastHit = G.time;
           G.shake = 16;
@@ -3485,7 +3515,7 @@ function updateKraken(dt){
 
   kraken.slamT -= dt;
   if(kraken.slamT <= 0){
-    kraken.slamT = kraken.enraged ? rand(0.9, 1.7) : rand(1.5, 2.6);
+    kraken.slamT = (kraken.enraged ? rand(0.9, 1.7) : rand(1.5, 2.6)) / (kraken.tempo || 1);
     var free = [];
     for(var j=0;j<kraken.arms.length;j++) if(kraken.arms[j].slam < 0) free.push(kraken.arms[j]);
     var howMany = Math.min(kraken.enraged ? 2 : 1, free.length);
@@ -3519,7 +3549,7 @@ function updateKraken(dt){
       w.tick -= dt;
       if(w.tick <= 0){
         w.tick = 0.8;
-        player.hp -= 4;
+        player.hp -= Math.round(4 * (kraken.dmgMul || 1));
         player.hitFlash = 0.2;
         player.lastHit = G.time;
         G.shake = Math.max(G.shake, 6);
@@ -3533,8 +3563,8 @@ function updateKraken(dt){
   // ink: a black cloud that blinds the deck
   kraken.inkT -= dt;
   if(kraken.inkT <= 0 && d < 1400 && player.alive){
-    kraken.inkT = kraken.enraged ? rand(8, 11) : rand(11, 15);
-    G.ink = 2.8;
+    kraken.inkT = (kraken.enraged ? rand(8, 11) : rand(11, 15)) / (kraken.tempo || 1);
+    G.ink = kraken.inkDur || 2.8;
     for(var q=0;q<22;q++){
       var ia = rand(0, TAU), isp = rand(20, 130);
       parts.push({
@@ -3585,12 +3615,15 @@ function defeatKraken(){
     var a = rand(0, TAU), sp = rand(40, 150);
     coins.push({ x:kx, y:ky, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: 14 + ((Math.random()*18)|0) });
   }
-  save.gold += 150;
+  var lvl = kraken.level || 1;
+  var purse = 150 + (lvl - 1)*60;
+  save.gold += purse;
   save.bestWave = Math.max(save.bestWave|0, 2);
+  save.krakenWins = (save.krakenWins|0) + 1;
   persist();
   kraken = null;
   G.ink = 0;
-  banner('The Kraken is beaten!', 'Its hoard spills across the water (+150g)');
+  banner('The Kraken is beaten!', 'Level ' + lvl + ' down — level ' + (lvl + 1) + ' will be worse (+' + purse + 'g)');
   sfx('death');
   syncHud();
 }
@@ -3667,7 +3700,7 @@ function drawKrakenBar(){
   ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('THE KRAKEN', W/2, y - 10);
+  ctx.fillText(kraken.level > 1 ? 'THE KRAKEN · LEVEL ' + kraken.level : 'THE KRAKEN', W/2, y - 10);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#d9e7f0';
   ctx.fillRect(x, y, w, 10);
@@ -5053,6 +5086,39 @@ function drawPreview(pc){
 /* ============================================================
    Wiring
    ============================================================ */
+/* ---------- ship's name, title screen, new game ---------- */
+function shipName(){ return (save.name && save.name.trim()) || 'Windward'; }
+function hasProgress(){
+  return save.gold > 0 || crewRank() > 0 || (save.krakenWins|0) > 0 || (save.bestWave|0) > 0;
+}
+var newGameArmed = false;
+function syncTitle(){
+  var nm = document.getElementById('shipName');
+  if(nm && document.activeElement !== nm) nm.value = shipName();
+  var shopNm = document.getElementById('shopShipName');
+  if(shopNm) shopNm.textContent = shipName();
+  var btn = document.getElementById('startBtn');
+  if(btn) btn.textContent = hasProgress() ? 'Continue voyage' : 'Set sail';
+  var ng = document.getElementById('newGameBtn');
+  if(ng) ng.textContent = newGameArmed ? 'Tap again to erase progress' : 'New game';
+  var st = document.getElementById('titleStats');
+  if(st){
+    var bits = [];
+    if((save.krakenWins|0) > 0) bits.push('Kraken beaten ' + save.krakenWins + '\u00d7');
+    if(crewRank() > 0) bits.push('ship rank ' + crewRank());
+    st.textContent = bits.length
+      ? bits.join(' \u00b7 ') + ' \u2014 every kraken comes back stronger'
+      : 'Gold, upgrades and paintwork are saved on this device.';
+  }
+}
+function startFresh(){
+  save = defaultSave();
+  persist();
+  newGameArmed = false;
+  syncTitle();
+  startRun();
+}
+
 function init(){
   resize();
   loadSave();
@@ -5121,6 +5187,33 @@ function init(){
 
   var startBtn = document.getElementById('startBtn');
   if(startBtn) startBtn.addEventListener('click', function(){ audio(); startRun(); });
+
+  var newBtn = document.getElementById('newGameBtn');
+  if(newBtn) newBtn.addEventListener('click', function(){
+    if(!hasProgress()){ audio(); startFresh(); return; }
+    if(!newGameArmed){
+      newGameArmed = true;
+      syncTitle();
+      setTimeout(function(){ newGameArmed = false; syncTitle(); }, 4000);
+      return;
+    }
+    audio();
+    startFresh();
+  });
+
+  var nameInput = document.getElementById('shipName');
+  if(nameInput){
+    nameInput.value = shipName();
+    nameInput.addEventListener('input', function(){
+      var v = (nameInput.value || '').replace(/[<>&]/g, '').trim().slice(0, 18);
+      save.name = v || 'Windward';
+      persist();
+      var shopNm = document.getElementById('shopShipName');
+      if(shopNm) shopNm.textContent = shipName();
+    });
+    nameInput.addEventListener('keydown', function(e){ if(e.stopPropagation) e.stopPropagation(); });
+  }
+  syncTitle();
 
   var againBtn = document.getElementById('againBtn');
   if(againBtn) againBtn.addEventListener('click', function(){
