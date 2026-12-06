@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f2230" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Windward" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <title>Windward — A Pirate's Tale</title>
 <style>
   :root{
@@ -18,13 +26,14 @@
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;overflow:hidden;background:#0b2f45;color:var(--text);
     font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;-webkit-user-select:none;user-select:none;
-    -webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none;}
   @supports (height:100dvh){ html,body{height:100dvh;} }
   #game{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;outline:none;touch-action:none;}
   .hidden{display:none !important;}
 
   /* ---------- HUD ---------- */
-  #hud{position:absolute;inset:0;pointer-events:none;padding:16px 18px;display:flex;justify-content:space-between;
+  #hud{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;
+       padding:max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 16px max(18px, env(safe-area-inset-left));
        align-items:flex-start;font-size:14px;}
   .hud-left{display:flex;flex-direction:column;gap:10px;}
   .hull{background:var(--paper);border:3px solid var(--ink);border-radius:15px;padding:8px 13px 11px;width:232px;
@@ -69,9 +78,13 @@
     background-size:auto,14px 14px;}
   .title-card{position:relative;width:min(660px,100%);text-align:center;background:var(--paper);border:4px solid var(--ink);
     border-radius:26px;padding:40px 40px 32px;box-shadow:12px 12px 0 rgba(15,34,48,.9);overflow:hidden;}
-  .title-card::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40%;height:58%;pointer-events:none;
+  .title-card::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40%;height:58%;pointer-events:none;z-index:0;
     background:radial-gradient(circle at 25% 0,rgba(43,179,232,.20),transparent 62%),
       radial-gradient(circle at 78% 12%,rgba(255,212,71,.28),transparent 58%);}
+  .title-card > *{position:relative;z-index:1;}
+  .touch-keys{display:none;}
+  body.touch .keys:not(.touch-keys){display:none;}
+  body.touch .touch-keys{display:grid;}
   .title-card h1{position:relative;margin:0;font-family:Georgia,serif;font-size:70px;line-height:.94;color:var(--sun);
     text-shadow:4px 0 var(--ink),-4px 0 var(--ink),0 4px var(--ink),0 -4px var(--ink),4px 4px var(--ink),
       -4px -4px var(--ink),4px -4px var(--ink),-4px 4px var(--ink),0 12px 0 rgba(15,34,48,.16);}
@@ -88,6 +101,10 @@
   .big-btn:hover{filter:brightness(1.05);}
   .big-btn:active{transform:translate(4px,4px);box-shadow:2px 2px 0 rgba(15,34,48,.9);}
   .save-note{position:relative;font-size:11.5px;color:#7d99a8;margin:18px 0 0;letter-spacing:.05em;font-weight:bold;}
+  .install-btn{position:relative;margin:12px 0 0 10px;font-family:inherit;font-size:13.5px;font-weight:bold;letter-spacing:.04em;
+    cursor:pointer;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:12px;
+    padding:11px 18px;box-shadow:5px 5px 0 rgba(15,34,48,.85);}
+  .install-btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 rgba(15,34,48,.85);}
 
   /* ---------- shop ---------- */
   .shop-card{width:min(900px,100%);max-height:min(92vh,780px);display:flex;flex-direction:column;background:var(--paper);
@@ -142,6 +159,17 @@
     border:3px solid var(--ink);border-radius:12px;padding:11px 18px;box-shadow:3px 3px 0 rgba(15,34,48,.85);}
   .ghost-btn:hover{background:#eaf6ff;}
   .ghost-btn:disabled{opacity:.45;box-shadow:none;cursor:default;}
+  .reload-pill{display:flex;align-items:center;gap:9px;background:var(--paper);border:3px solid var(--ink);
+    border-radius:999px;padding:5px 12px;box-shadow:4px 4px 0 rgba(15,34,48,.85);width:max-content;}
+  .rl-label{font-size:9.5px;font-weight:bold;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
+  .rl-bar{width:96px;height:9px;border-radius:6px;background:#d9e7f0;box-shadow:inset 0 0 0 2px var(--ink);overflow:hidden;}
+  #reloadFill{display:block;height:100%;width:100%;background:linear-gradient(180deg,#ffe486,#f0a92a);}
+  @media (max-width:520px){
+    .rl-label{display:none;}
+    .rl-bar{width:74px;}
+    .reload-pill{padding:4px 9px;}
+  }
+
   /* ---------- extra prompts ---------- */
   #boardPrompt,#islandPrompt{position:absolute;left:50%;transform:translateX(-50%);background:var(--paper);
     border:3px solid var(--ink);border-radius:999px;padding:8px 18px;font-size:13px;font-weight:bold;color:var(--ink);
@@ -162,6 +190,8 @@
     padding:24px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;}
   .duel-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
   .duel-card > p{margin:0 0 16px;font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  #duelCanvas{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:14px;
+    background:#1f7fa8;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);margin-bottom:12px;}
   .duel-crews{display:flex;justify-content:center;gap:34px;margin:6px 0 16px;font-weight:bold;font-size:13px;color:var(--ink);}
   .duel-crews .num{display:block;font-size:32px;font-family:Georgia,serif;line-height:1.05;}
   .duel-bar{position:relative;height:38px;border:3px solid var(--ink);border-radius:12px;background:#e9f2f8;overflow:hidden;}
@@ -171,8 +201,11 @@
   .duel-btns{display:flex;gap:12px;justify-content:center;}
 
   /* ---------- island runes ---------- */
-  .isle-card{width:min(520px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:22px;
-    padding:24px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;}
+  .isle-card{width:min(600px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:22px;
+    padding:22px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;
+    max-height:94vh;overflow-y:auto;}
+  #isleCanvas{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:14px;
+    background:#2bb3e8;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14);margin:0 auto 12px;touch-action:manipulation;}
   .isle-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
   .isle-card > p{font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 16px;}
   #islandGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px;}
@@ -183,7 +216,8 @@
   .rune.good{background:#bdf0cd;}
   #islandMsg{min-height:20px;font-weight:bold;font-size:13.5px;color:#3f5d6d;margin-bottom:14px;}
   #boardCard:not(.hidden) ~ #touch,
-  #islandCard:not(.hidden) ~ #touch{display:none;}
+  #islandCard:not(.hidden) ~ #touch,
+  body.sinking #touch{display:none;}
 
   /* ---------- touch controls ---------- */
   #touch{display:none;position:absolute;inset:0;pointer-events:none;z-index:4;}
@@ -210,7 +244,7 @@
   #shop:not(.hidden) ~ #touch,
   #deadScreen:not(.hidden) ~ #touch{display:none;}
   @media (max-width:520px){
-    #hud{padding:10px 11px;font-size:12px;}
+    #hud{padding:max(10px, env(safe-area-inset-top)) max(11px, env(safe-area-inset-right)) 10px max(11px, env(safe-area-inset-left));font-size:12px;}
     .hull{width:160px;padding:6px 10px 8px;}
     .hull-label{font-size:9.5px;}
     .bar{height:11px;}
@@ -238,6 +272,16 @@
     .title-card h1{font-size:44px;}
     .keys{grid-template-columns:1fr;}
     #banner .b1{font-size:30px;}
+    .overlay{align-items:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+  }
+  @media (max-height:740px){
+    .title-card{padding:22px 20px 20px;}
+    .title-card h1{font-size:38px;}
+    .title-card h1.sunk{font-size:34px;}
+    .sub{margin:8px 0 14px;font-size:13.5px;line-height:1.45;}
+    .keys{margin-bottom:16px;gap:6px 12px;font-size:11.5px;}
+    .save-note{margin-top:12px;}
   }
 </style>
 </head>
@@ -252,6 +296,7 @@
     </div>
     <div class="gold-pill"><span class="coin"></span><span id="goldNum">0</span></div>
     <div class="gold-pill"><span>&#9875;</span><span id="fleetNum">0</span></div>
+    <div class="reload-pill"><span class="rl-label">Broadside</span><span class="rl-bar"><span id="reloadFill"></span></span></div>
   </div>
   <div class="hud-right">
     <div id="windLabel">Wind NE 12 kn</div>
@@ -278,7 +323,15 @@
       <span><kbd>F</kbd> board a ship</span>
       <span><kbd>G</kbd> land on an island</span>
     </div>
+    <div class="keys touch-keys">
+      <span><kbd>◀</kbd><kbd>▶</kbd> hold to steer</span>
+      <span><kbd>SAIL</kbd> cycle the canvas</span>
+      <span><kbd>FIRE</kbd> shoot at your aim</span>
+      <span><kbd>Tap</kbd> the water to aim</span>
+      <span><kbd>Tap</kbd> the prompts to board, land or dock</span>
+    </div>
     <button id="startBtn" class="big-btn">Set sail</button>
+    <button id="installBtn" class="install-btn hidden">Install app</button>
     <p class="save-note">Gold, upgrades and paintwork are saved on this device.</p>
   </div>
 </div>
@@ -306,6 +359,7 @@
   <div class="duel-card">
     <h2 id="boardTitle">Board her</h2>
     <p>Sword fight on the deck</p>
+    <canvas id="duelCanvas" width="480" height="220"></canvas>
     <div class="duel-crews">
       <div>Your crew<span class="num" id="boardYours">0</span></div>
       <div>Their crew<span class="num" id="boardTheirs">0</span></div>
@@ -322,9 +376,10 @@
 <div id="islandCard" class="overlay hidden">
   <div class="isle-card">
     <h2 id="islandName">Island</h2>
-    <p>The crew goes ashore</p>
-    <div id="islandGrid"></div>
-    <div id="islandMsg"></div>
+    <p>You lead the landing party</p>
+    <canvas id="isleCanvas" width="560" height="340"></canvas>
+    <div id="islandGridWrap" class="hidden"><div id="islandGrid"></div></div>
+    <div id="islandMsg">Tap the sand to walk over to the chest</div>
     <button id="islandLeave" class="ghost-btn">Back to the ship</button>
   </div>
 </div>
@@ -388,8 +443,9 @@ function shade(hex, amt){
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var W = 900, H = 600, DPR = 1;
+var RENDER_Q = 1;   // lowered on its own if the device is struggling
 function resize(){
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = Math.max(0.75, Math.min(2, window.devicePixelRatio || 1) * RENDER_Q);
   W = canvas.clientWidth || window.innerWidth;
   H = canvas.clientHeight || window.innerHeight;
   canvas.width = Math.round(W*DPR);
@@ -498,14 +554,14 @@ function stats(){
 /* ============================================================
    World
    ============================================================ */
-var WORLD = { w:9000, h:9000 };
+var WORLD = { w:13000, h:13000 };
 var port = { x: WORLD.w/2, y: WORLD.h/2, r: 240 };
 var islands = [];
 
 // Open Caribbean: a scatter of islands to weave between, no lanes and no levels.
 function buildWorld(){
   islands.length = 0;
-  var step = 780;
+  var step = 800;
   for(var gy=1; gy*step < WORLD.h; gy++){
     for(var gx=1; gx*step < WORLD.w; gx++){
       if(Math.random() < 0.4) continue;
@@ -547,7 +603,7 @@ var G = {
   state:'title', time:0,
   cam:{ x:0, y:0 }, shake:0,
   spawnTimer:0, nearPort:false, nearIsland:null, boardTarget:null, bannerTimer:null,
-  takedowns:0
+  takedowns:0, ink:0, sharkTimer:14
 };
 
 var player = {
@@ -580,6 +636,7 @@ function updateSailUi(){
 var enemies = [], shots = [], coins = [], parts = [], texts = [], fliers = [];
 var fleet = [];            // ships you have taken
 var kraken = null;         // the boss, when it is about
+var sharks = [];           // megalodons hunting the ship
 var board = null;          // the sword fight in progress
 var landing = null;        // the island puzzle in progress
 var SHIP_NAMES = ['Sea Lark','Gilded Gull','Marigold','Blessed Anne','Two Coins','Salt Rose',
@@ -734,6 +791,15 @@ window.addEventListener('keydown', function(e){
   }
   if(k === ' ' && G.state === 'playing') firing = true;
   if(k === ' ' && G.state === 'boarding') boardStrike();
+  if(G.state === 'island' && landing && !landing.done && landing.phase === 'explore'){
+    var nudge = 18;
+    if(k === 'arrowleft' || k === 'a') landing.me.tx -= nudge;
+    if(k === 'arrowright' || k === 'd') landing.me.tx += nudge;
+    if(k === 'arrowup' || k === 'w') landing.me.ty -= nudge;
+    if(k === 'arrowdown' || k === 's') landing.me.ty += nudge;
+    var cl = islandPoint(landing.me.tx, landing.me.ty);
+    landing.me.tx = cl.x; landing.me.ty = cl.y;
+  }
   if(G.state === 'playing' && !e.repeat){
     if(k === 'w' || k === 'arrowup') raiseSail();
     if(k === 's' || k === 'arrowdown') lowerSail();
@@ -804,9 +870,13 @@ function startRun(){
   player.reload = 0;
   player.alive = true;
   player.hitFlash = 0;
+  player.sinkT = 0;
+  player.sinkTilt = 0;
+  if(document.body.classList) document.body.classList.remove('sinking');
 
   enemies.length = 0; shots.length = 0; coins.length = 0; parts.length = 0; texts.length = 0;
-  fleet.length = 0; kraken = null; board = null; landing = null; G.takedowns = 0;
+  fleet.length = 0; kraken = null; sharks.length = 0; board = null; landing = null;
+  G.takedowns = 0; G.ink = 0; G.sharkTimer = 16;
   touchAim = null;
   hide('boardCard'); hide('islandCard'); hide('boardPrompt'); hide('islandPrompt');
   G.spawnTimer = 3; G.shake = 0;
@@ -847,9 +917,15 @@ function spawnEnemy(type){
 
 // No waves, no levels: ships simply roam the Caribbean and cross your path.
 function updateSea(dt){
+  G.sharkTimer = (G.sharkTimer || 0) - dt;
+  if(G.sharkTimer <= 0){
+    G.sharkTimer = rand(26, 44);
+    // no new sharks while the kraken has the sea: one boss at a time
+    if(!kraken && sharks.length < 2 && player.alive) spawnMegalodon();
+  }
   for(var i=enemies.length-1;i>=0;i--){
     var far = Math.sqrt(dist2(player.x, player.y, enemies[i].x, enemies[i].y));
-    if(far > 2700) enemies.splice(i,1);
+    if(far > 2700 && !(enemies[i].sinking > 0)) enemies.splice(i,1);
   }
   var want = 2 + Math.min(4, Math.floor(crewRank()/3));
   G.spawnTimer -= dt;
@@ -956,21 +1032,32 @@ function firePlayer(){
   var perp = player.angle + Math.PI/2;
   var side = (Math.cos(perp)*adx + Math.sin(perp)*ady) >= 0 ? 1 : -1;
 
-  for(var i=0;i<st.shots;i++){
-    var along = st.shots === 1 ? 0 : (i === 0 ? -13 : 13);
+  // a whole broadside: every gun along that side fires together
+  var guns = 3 + (st.shots > 1 ? 1 : 0);
+  for(var i=0;i<guns;i++){
+    var along = (i - (guns - 1)/2) * 11;
     var sx = player.x + Math.cos(player.angle)*along + Math.cos(perp)*side*24;
     var sy = player.y + Math.sin(player.angle)*along + Math.sin(perp)*side*24;
-    // each ball leaves the muzzle straight at the mark, so two guns converge on it
-    var heading = Math.atan2(ap.y - sy, ap.x - sx);
+    // each ball leaves the muzzle straight at the mark, with a touch of scatter
+    var heading = Math.atan2(ap.y - sy, ap.x - sx) + rand(-0.015, 0.015);
     shots.push({
-      x:sx, y:sy,
+      x:sx, y:sy, h: 9, vh: 34,
       vx: Math.cos(heading)*660 + player.vx*0.15,
       vy: Math.sin(heading)*660 + player.vy*0.15,
-      life: 1.15, friendly:true, dmg: st.damage
+      life: 1.5, friendly:true, dmg: st.damage*0.5
     });
-    puff(sx, sy, 5, '#efe2c4', 0.45);
+    puff(sx, sy, 4, '#efe2c4', 0.5);
   }
-  G.shake = Math.min(9, G.shake + 2.2);
+  // powder smoke rolls out of the gun deck
+  for(var sm=0; sm<4; sm++){
+    parts.push({
+      x: player.x + Math.cos(perp)*side*28 + rand(-16,16),
+      y: player.y + Math.sin(perp)*side*28 + rand(-16,16),
+      vx: Math.cos(perp)*side*rand(18,55), vy: Math.sin(perp)*side*rand(18,55),
+      life: 1.2, max: 1.2, r: rand(6,13), kind:'smoke', color:'#e8dcc0'
+    });
+  }
+  G.shake = Math.min(12, G.shake + 5);
   sfx('cannon');
 }
 
@@ -978,6 +1065,31 @@ function updateEnemies(dt){
   for(var i=enemies.length-1;i>=0;i--){
     var e = enemies[i];
     var t = ENEMY_TYPES[e.type];
+
+    // a beaten ship slides under with her masts going down
+    if(e.sinking > 0){
+      e.sinking -= dt;
+      var going = clamp(1 - e.sinking/(e.sinkDur || 1.6), 0, 1);
+      e.vx *= 0.985; e.vy *= 0.985;
+      e.x += e.vx*dt*0.35; e.y += e.vy*dt*0.35;
+      e.angle += dt*0.16*(e.sinkTilt > 0 ? 1 : -1);
+      if(Math.random() < dt*(8 + going*14)) bubbles(e.x + rand(-24,24), e.y + rand(-24,24), 1);
+      if(Math.random() < dt*2){
+        parts.push({ x:e.x + rand(-16,16), y:e.y + rand(-16,16), vx:rand(-7,7), vy:rand(-7,7),
+          life:0.9, max:0.9, r:rand(3,7), kind:'smoke', color:'#20414a' });
+      }
+      if(e.sinking <= 0){
+        for(var ci=0;ci<5;ci++){
+          var ca2 = rand(0,TAU), sp2 = rand(40,120);
+          coins.push({ x:e.x, y:e.y, vx:Math.cos(ca2)*sp2, vy:Math.sin(ca2)*sp2, t:0, value: Math.ceil(t.gold/5) });
+        }
+        ring(e.x, e.y, '#e8f6ff', 70);
+        splash(e.x, e.y);
+        enemies.splice(i,1);
+      }
+      continue;
+    }
+
     var dx = player.x-e.x, dy = player.y-e.y;
     var d = Math.sqrt(dx*dx+dy*dy) || 1;
     var fireAt = false, target, desire;
@@ -1030,14 +1142,30 @@ function updateEnemies(dt){
     if(e.hitFlash > 0) e.hitFlash -= dt;
     e.reload -= dt;
     if(fireAt && e.reload <= 0 && d < t.range && Math.abs(da) < 0.75){
-      e.reload = t.reload * rand(0.85, 1.2);
-      var aim = target + rand(-0.13, 0.13);
-      shots.push({
-        x: e.x + Math.cos(e.angle)*18, y: e.y + Math.sin(e.angle)*18,
-        vx: Math.cos(aim)*430, vy: Math.sin(aim)*430,
-        life: 1.3, friendly:false, dmg: t.damage
-      });
-      puff(e.x + Math.cos(e.angle)*20, e.y + Math.sin(e.angle)*20, 4, '#d9c9a8', 0.5);
+      e.reload = t.reload * rand(1.25, 1.7);
+      var balls = e.type === 'galleon' ? 4 : (e.type === 'frigate' ? 3 : 2);
+      var perpE = e.angle + Math.PI/2;
+      var sideE = (Math.cos(perpE)*(player.x - e.x) + Math.sin(perpE)*(player.y - e.y)) >= 0 ? 1 : -1;
+      for(var b=0;b<balls;b++){
+        var offE = (b - (balls - 1)/2) * 11;
+        var sxE = e.x + Math.cos(e.angle)*offE + Math.cos(perpE)*sideE*20;
+        var syE = e.y + Math.sin(e.angle)*offE + Math.sin(perpE)*sideE*20;
+        var aimE = Math.atan2(player.y - syE, player.x - sxE) + rand(-0.05, 0.05);
+        shots.push({
+          x:sxE, y:syE, h: 8, vh: 26,
+          vx: Math.cos(aimE)*430, vy: Math.sin(aimE)*430,
+          life: 1.5, friendly:false, dmg: t.damage*0.55
+        });
+        puff(sxE, syE, 2, '#d9c9a8', 0.45);
+      }
+      for(var sc2=0; sc2<3; sc2++){
+        parts.push({
+          x: e.x + Math.cos(perpE)*sideE*26 + rand(-12,12),
+          y: e.y + Math.sin(perpE)*sideE*26 + rand(-12,12),
+          vx: Math.cos(perpE)*sideE*rand(15,40), vy: Math.sin(perpE)*sideE*rand(15,40),
+          life: 1.1, max: 1.1, r: rand(5,10), kind:'smoke', color:'#e8dcc0'
+        });
+      }
       sfx('cannon');
     }
   }
@@ -1050,16 +1178,26 @@ function updateShots(dt){
     s.life -= dt;
     var dead = false;
 
-    if(s.life <= 0 || s.x < -50 || s.y < -50 || s.x > WORLD.w+50 || s.y > WORLD.h+50){
+    // the ball arcs under its own weight and splashes when it meets the sea
+    s.h = (s.h == null ? 8 : s.h) + (s.vh || 0)*dt;
+    s.vh = (s.vh || 0) - 70*dt;
+    if(s.h <= 0){
+      splash(s.x, s.y);
+      dead = true;
+    }
+
+    if(!dead && (s.life <= 0 || s.x < -50 || s.y < -50 || s.x > WORLD.w+50 || s.y > WORLD.h+50)){
       splash(s.x, s.y);
       dead = true;
     }
 
     if(!dead && s.friendly){
-      if(!s.target && kraken && krakenHit(s)) dead = true;
+      if(!s.target && hitShark(s)) dead = true;
+      if(!dead && !s.target && kraken && krakenHit(s)) dead = true;
       for(var j=enemies.length-1;j>=0 && !dead;j--){
         var e = enemies[j];
         if(s.target && e !== s.target) continue;
+        if(e.sinking > 0) continue;
         if(dist2(s.x,s.y,e.x,e.y) < (e.radius+8)*(e.radius+8)){
           damageEnemy(e, s.dmg, s.x, s.y);
           dead = true;
@@ -1090,16 +1228,24 @@ function updateShots(dt){
 
 function killEnemy(index){
   var e = enemies[index];
-  var t = ENEMY_TYPES[e.type];
+  if(!e || e.sinking > 0) return;
   boom(e.x, e.y, 22, '#ffb352');
   boom(e.x, e.y, 16, '#6b4a2a');
   ring(e.x, e.y, '#fff3d0', 64);
-  for(var i=0;i<5;i++){
-    var a = rand(0,TAU), sp = rand(40,140);
-    coins.push({ x:e.x, y:e.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: Math.ceil(t.gold/5) });
+  var tk = ENEMY_TYPES[e.type];
+  blastCrew(e, e.x, e.y, 999, tk.scale);
+  splash(e.x, e.y);
+  // a little plunder spills straight away
+  for(var ci=0; ci<2; ci++){
+    var can0 = rand(0, TAU), spn = rand(40, 110);
+    coins.push({ x:e.x, y:e.y, vx:Math.cos(can0)*spn, vy:Math.sin(can0)*spn, t:0, value: Math.ceil(tk.gold/6) });
   }
-  blastCrew(e, e.x, e.y, 999, ENEMY_TYPES[e.type].scale);
-  enemies.splice(index,1);
+  // she does not vanish: she settles, lists and goes under
+  e.sinking = 3.4;
+  e.sinkDur = 3.4;
+  e.sinkTilt = (Math.random() < 0.5 ? -1 : 1) * rand(0.22, 0.42);
+  e.hostile = false;
+  e.hp = 0;
   sfx('hit');
   onTakedown();
 }
@@ -1152,18 +1298,37 @@ function updateCoins(dt){
 function sinkPlayer(){
   if(!player.alive) return;
   player.alive = false;
-  boom(player.x, player.y, 34, '#ffb352');
-  boom(player.x, player.y, 26, '#3a2b1e');
+  player.sinkT = 2.8;
+  player.sinkDur = 2.8;
+  player.sinkTilt = (Math.random() < 0.5 ? -1 : 1) * rand(0.22, 0.42);
+  boom(player.x, player.y, 30, '#ffb352');
+  boom(player.x, player.y, 22, '#3a2b1e');
+  blastCrew(player, player.x, player.y, 999, 1);
   G.shake = 22;
   sfx('death');
-  G.state = 'dead';
+  G.state = 'sinking';
   persist();
+  hide('hud'); hide('dockPrompt'); hide('islandPrompt'); hide('boardPrompt'); hide('hint');
+  if(document.body.classList) document.body.classList.add('sinking');
+}
+
+function updatePlayerSinking(dt){
+  player.sinkT -= dt;
+  if(Math.random() < dt*20) bubbles(player.x + rand(-28,28), player.y + rand(-28,28), 1);
+  if(Math.random() < dt*3){
+    parts.push({ x:player.x + rand(-18,18), y:player.y + rand(-18,18), vx:rand(-8,8), vy:rand(-8,8),
+      life:1.0, max:1.0, r:rand(4,9), kind:'smoke', color:'#20323f' });
+  }
+  if(player.sinkT <= 0) showDeadCard();
+}
+
+function showDeadCard(){
+  G.state = 'dead';
   var el = document.getElementById('deadSub');
   if(el){
     el.innerHTML = 'The sea took your ship with <b>' + save.gold +
       '</b> doubloons in the hold.<br>Your gold, your upgrades and your paintwork are waiting at Port Royal.';
   }
-  hide('hud'); hide('dockPrompt');
   show('deadScreen');
 }
 
@@ -1174,6 +1339,13 @@ function puff(x,y,n,color,life){
   for(var i=0;i<n;i++){
     var a = rand(0,TAU), sp = rand(10,55);
     parts.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:life||0.6, max:life||0.6, r:rand(4,10), kind:'smoke', color:color||'#e8dcc0' });
+  }
+}
+function bubbles(x, y, n){
+  for(var i=0;i<n;i++){
+    var a = rand(0, TAU), sp = rand(5, 26);
+    parts.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+      life: rand(0.5, 1.0), max: 1.0, r: rand(2, 5), kind:'wake', color:'#eefaff' });
   }
 }
 function boom(x,y,n,color){
@@ -1531,15 +1703,20 @@ function azToScreenX(az){
 }
 
 /* ---------- sky ---------- */
+var _skyGrad = null, _skyKey = '';
 function drawSky(){
   var hz = CAM.horizon;
   if(hz <= 0) return;
   var bottom = Math.min(hz, H);
-  var g = ctx.createLinearGradient(0, Math.max(0, bottom - H*1.1), 0, bottom);
-  g.addColorStop(0, '#4db9e8');
-  g.addColorStop(0.55, '#9adcf3');
-  g.addColorStop(1, '#ffeec4');
-  ctx.fillStyle = g;
+  var skey = Math.round(W) + 'x' + Math.round(H) + 'x' + Math.round(bottom);
+  if(!_skyGrad || _skyKey !== skey){
+    var g = ctx.createLinearGradient(0, Math.max(0, bottom - H*1.1), 0, bottom);
+    g.addColorStop(0, '#4db9e8');
+    g.addColorStop(0.55, '#9adcf3');
+    g.addColorStop(1, '#ffeec4');
+    _skyGrad = g; _skyKey = skey;
+  }
+  ctx.fillStyle = _skyGrad;
   ctx.fillRect(0, 0, W, bottom);
 
   // sun
@@ -1612,8 +1789,9 @@ function drawSea(){
 }
 
 function drawFoam(){
-  var cell = 120;
-  var R = 1450;
+  var lowQ = RENDER_Q < 0.9;
+  var cell = lowQ ? 168 : 120;
+  var R = lowQ ? 1180 : 1450;
   var camX = CAM.pos[0], camZ = CAM.pos[2];
   var x0 = Math.floor((camX - R)/cell), x1 = Math.ceil((camX + R)/cell);
   var z0 = Math.floor((camZ - R)/cell), z1 = Math.ceil((camZ + R)/cell);
@@ -1642,7 +1820,7 @@ function drawFoam(){
       ctx.lineWidth = clamp(3.2*p1.s, 0.6, 5);
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
 
-      if(h > 0.74){
+      if(h > 0.74 && !lowQ){
         for(var k=-1;k<=1;k++){
           var qa = project(wx + Math.cos(ang2)*len*0.15 + k*6, 0.8, wz + Math.sin(ang2)*len*0.15 + k*4);
           var qb = project(wx + Math.cos(ang2)*len*0.62 + k*6, 0.8, wz + Math.sin(ang2)*len*0.62 + k*4);
@@ -2433,7 +2611,9 @@ function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
   }
 }
 
-function drawShipObject(ship, col, angle, scale, isPlayer){
+function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt){
+  sinkY = sinkY || 0;
+  tilt = tilt || 0;
   var ca = Math.cos(angle), sa = Math.sin(angle);
   var centreD = camDist(ship.x, 12, ship.y);
   var s = CAM.focal / Math.max(60, centreD);
@@ -2441,12 +2621,12 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
 
   if(projectedLen < 22){
     // distance LOD: a simple coloured sliver
-    var bow = [ship.x + ca*30*scale, 6, ship.y + sa*30*scale];
-    var l = [ship.x - ca*26*scale - (-sa)*13*scale, 6, ship.y - sa*26*scale - ca*13*scale];
-    var r2 = [ship.x - ca*26*scale + (-sa)*13*scale, 6, ship.y - sa*26*scale + ca*13*scale];
+    var bow = [ship.x + ca*30*scale, 6 - sinkY, ship.y + sa*30*scale];
+    var l = [ship.x - ca*26*scale - (-sa)*13*scale, 6 - sinkY, ship.y - sa*26*scale - ca*13*scale];
+    var r2 = [ship.x - ca*26*scale + (-sa)*13*scale, 6 - sinkY, ship.y - sa*26*scale + ca*13*scale];
     drawPoly3D([bow, l, r2], col.hull, INK, 1.4);
-    var mastTop = project(ship.x + ca*6*scale, 40*scale, ship.y + sa*6*scale);
-    var mastBase = project(ship.x + ca*6*scale, 8*scale, ship.y + sa*6*scale);
+    var mastTop = project(ship.x + ca*6*scale, 40*scale - sinkY, ship.y + sa*6*scale);
+    var mastBase = project(ship.x + ca*6*scale, 8*scale - sinkY, ship.y + sa*6*scale);
     if(mastTop && mastBase){
       ctx.strokeStyle = col.sails;
       ctx.lineWidth = Math.max(1.4, 7*s);
@@ -2457,10 +2637,23 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
     return;
   }
 
+  // a sinking ship is swallowed by the sea: nothing below her waterline draws
+  var cut = null;
+  if(sinkY > 2){
+    var wl = project(ship.x, 0, ship.y);
+    if(wl && ctx.save){
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-4000, -4000, W + 8000, wl.y + 4000);
+      ctx.clip();
+      cut = wl;
+    }
+  }
+
   function toW(pt){
     return [
       ship.x + (pt[0]*ca - pt[2]*sa)*scale,
-      pt[1]*scale,
+      pt[1]*scale - sinkY + pt[0]*scale*tilt,
       ship.y + (pt[0]*sa + pt[2]*ca)*scale
     ];
   }
@@ -2498,7 +2691,7 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
 
   if(projectedLen > 50) drawShipDetail(col, toW, hullFaces, projectedLen, scale, centreD);
 
-  drawCrewOnShip(ship, angle, scale);
+  if(sinkY < 4) drawCrewOnShip(ship, angle, scale);
 
   // flag with a little wave
   var fl = Math.sin(G.time*3 + ship.x*0.01)*3;
@@ -2531,19 +2724,24 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
       ctx.globalAlpha = 1;
     }
   }
+
+  if(cut) ctx.restore();
 }
 
 function drawEnemy3D(e){
   var t = ENEMY_TYPES[e.type];
+  var going = e.sinking > 0 ? clamp(1 - e.sinking/(e.sinkDur || 1.6), 0, 1) : 0;
+  var sinkY = going*going*66;
+  var tilt = going*(e.sinkTilt || 0);
   drawShipObject(e, {
     hull: t.hull, deck: '#7a5a38', sails: t.sails,
     flag: e.hostile ? '#12202b' : '#2f6f9b',
     trim: e.hostile ? '#8a6a3a' : '#c9a86a',
     emblem: e.hostile ? 'skull' : null
-  }, e.angle, t.scale, false);
+  }, e.angle, t.scale, false, sinkY, tilt);
 
-  var top = project(e.x, 70*t.scale, e.y);
-  if(top && e.hp < e.maxHp && e.hostile){
+  var top = project(e.x, 70*t.scale - sinkY, e.y);
+  if(top && e.hp < e.maxHp && e.hostile && !(e.sinking > 0)){
     var w = clamp(46*top.s, 22, 70);
     var bx = top.x - w/2, by = top.y - 12;
     ctx.fillStyle = 'rgba(10,32,45,0.85)';
@@ -2557,7 +2755,8 @@ function drawEnemy3D(e){
 }
 
 function drawPlayer3D(){
-  if(!player.alive) return;
+  if(!player.alive && !(player.sinkT > 0)) return;
+  var going = player.sinkT > 0 ? clamp(1 - player.sinkT/(player.sinkDur || 1), 0, 1) : 0;
   drawShipObject(player, {
     hull: cosSwatch('hull'),
     deck: '#7d5a33',
@@ -2565,7 +2764,7 @@ function drawPlayer3D(){
     flag: '#12202b',
     trim: cosSwatch('trim'),
     emblem: save.cosmetics.flag
-  }, player.angle, 1, true);
+  }, player.angle, 1, true, going*going*70, going*(player.sinkTilt || 0));
 }
 
 /* ---------- coins, shots, particles ---------- */
@@ -2582,18 +2781,24 @@ function drawCoin3D(c){
 }
 
 function drawShot3D(sh){
-  var p = project(sh.x, 9, sh.y);
+  var hy = Math.max(1, sh.h == null ? 8 : sh.h);
+  var p = project(sh.x, hy, sh.y);
   if(!p) return;
-  var tail = project(sh.x - sh.vx*0.035, 9, sh.y - sh.vy*0.035);
+  var tail = project(sh.x - sh.vx*0.06, Math.max(1, hy - (sh.vh || 0)*0.06), sh.y - sh.vy*0.06);
   var r = clamp(5.4*p.s, 1.2, 8);
   if(tail){
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = Math.max(1, r*0.5);
+    ctx.strokeStyle = 'rgba(228,238,242,0.55)';
+    ctx.lineWidth = Math.max(1.2, r*0.9);
+    ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = Math.max(1, r*0.35);
     ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(p.x, p.y); ctx.stroke();
   }
   ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU);
   ctx.fillStyle = '#1b2430'; ctx.fill();
   ctx.lineWidth = Math.max(0.8, r*0.35); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x - r*0.3, p.y - r*0.3, Math.max(0.5, r*0.28), 0, TAU);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
 }
 
 function drawParticle3D(pt){
@@ -2700,19 +2905,44 @@ function drawArrows(){
     ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.restore();
   }
+
+  // a fin circling out of sight still gets a marker
+  for(var si=0;si<sharks.length;si++){
+    var sm = sharks[si];
+    var sp = project(sm.x, 6, sm.y);
+    if(sp && sp.x > 40 && sp.x < W-40 && sp.y > 40 && sp.y < H-40) continue;
+    var sbear = Math.atan2(sm.y - player.y, sm.x - player.x);
+    var srel = angDiff(fwdAz, sbear);
+    var sx2 = W*0.5 + Math.sin(srel)*Math.min(W, H)*0.4;
+    var sy2 = H*0.52 - Math.cos(srel)*Math.min(W, H)*0.4;
+    ctx.save();
+    ctx.translate(sx2, sy2);
+    ctx.rotate(srel);
+    ctx.beginPath();
+    ctx.moveTo(0, -13); ctx.lineTo(9, 9); ctx.lineTo(0, 4); ctx.lineTo(-9, 9);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(74,102,114,0.95)';
+    ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.restore();
+  }
 }
 
+var _vigWarm = null, _vigDark = null, _vigKey = '';
 function drawVignette(){
-  var warm = ctx.createRadialGradient(W*0.22, -H*0.1, 0, W*0.22, -H*0.1, Math.max(W, H));
-  warm.addColorStop(0, 'rgba(255,246,200,0.12)');
-  warm.addColorStop(1, 'rgba(255,246,200,0)');
-  ctx.fillStyle = warm;
+  var vkey = Math.round(W) + 'x' + Math.round(H);
+  if(!_vigWarm || _vigKey !== vkey){
+    _vigWarm = ctx.createRadialGradient(W*0.22, -H*0.1, 0, W*0.22, -H*0.1, Math.max(W, H));
+    _vigWarm.addColorStop(0, 'rgba(255,246,200,0.12)');
+    _vigWarm.addColorStop(1, 'rgba(255,246,200,0)');
+    _vigDark = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.44, W/2, H/2, Math.max(W,H)*0.84);
+    _vigDark.addColorStop(0, 'rgba(0,0,0,0)');
+    _vigDark.addColorStop(1, 'rgba(6,32,50,0.40)');
+    _vigKey = vkey;
+  }
+  ctx.fillStyle = _vigWarm;
   ctx.fillRect(0, 0, W, H);
-
-  var g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.44, W/2, H/2, Math.max(W,H)*0.84);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(6,32,50,0.40)');
-  ctx.fillStyle = g;
+  ctx.fillStyle = _vigDark;
   ctx.fillRect(0, 0, W, H);
 
   if(player.alive && player.maxHp > 0 && player.hp/player.maxHp < 0.34 && G.state === 'playing'){
@@ -2740,6 +2970,7 @@ function boardTarget(){
   var best = null, bd = 130*130;
   for(var i=0;i<enemies.length;i++){
     var e = enemies[i];
+    if(e.sinking > 0) continue;
     var d = dist2(player.x, player.y, e.x, e.y);
     if(d < bd){ bd = d; best = e; }
   }
@@ -2756,7 +2987,8 @@ function startBoarding(e){
   board = {
     e:e, yours:aliveCrew(player), theirs:theirs,
     pos:0.5, dir:1, speed:1.05, idle:0,
-    msg:'Strike when the marker is over the gold band', flash:0, t:0
+    msg:'Strike when the marker is over the gold band', flash:0, t:0,
+    lunge:0, stagger:0, spark:0
   };
   G.state = 'boarding';
   show('boardCard');
@@ -2776,6 +3008,7 @@ function renderBoard(){
   if(msg) msg.textContent = board.msg;
   var mk = document.getElementById('boardMarker');
   if(mk) mk.style.left = (board.pos*100).toFixed(1) + '%';
+  drawDuelScene();
 }
 
 function boardStrike(){
@@ -2786,11 +3019,13 @@ function boardStrike(){
   if(inZone){
     board.theirs--;
     board.msg = board.theirs > 0 ? 'A clean cut! ' + board.theirs + ' still standing' : 'The deck is ours!';
+    board.lunge = 0.25; board.spark = 0.35; board.stagger = 0;
     sfx('hit');
     ring(player.x, player.y, '#fff3d0', 30);
   } else {
     board.yours--;
     board.msg = 'Parried — you lose a sailor';
+    board.stagger = 0.3; board.spark = 0;
     sfx('hit');
   }
   if(board.theirs <= 0){ captureShip(board.e); return; }
@@ -2805,6 +3040,9 @@ function updateBoarding(dt){
   if(board.pos > 1){ board.pos = 1; board.dir = -1; }
   if(board.pos < 0){ board.pos = 0; board.dir = 1; }
   if(board.flash > 0) board.flash -= dt;
+  if(board.lunge > 0) board.lunge -= dt;
+  if(board.stagger > 0) board.stagger -= dt;
+  if(board.spark > 0) board.spark -= dt;
   var mk = document.getElementById('boardMarker');
   if(mk) mk.style.left = (board.pos*100).toFixed(1) + '%';
   board.idle += dt;
@@ -2812,9 +3050,125 @@ function updateBoarding(dt){
     board.idle = 0;
     board.yours--;
     board.msg = 'They press the attack — a sailor falls!';
+    board.stagger = 0.3; board.spark = 0.2; board.lunge = 0;
     sfx('hit');
     if(board.yours <= 0){ repelBoarders(); return; }
     renderBoard();
+  }
+  drawDuelScene();
+}
+
+/* the deck fight, drawn so you can actually see it */
+function drawDuelSailor(c, x, y, s, colour, lean, dir){
+  var h = 26*s;
+  var w = h*0.4;
+  c.save();
+  c.translate(x, y);
+  c.rotate(lean || 0);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  c.strokeStyle = '#22303a';
+  c.lineWidth = Math.max(1.6, h*0.12);
+  c.beginPath();
+  c.moveTo(-w*0.15, -h*0.28); c.lineTo(-w*0.34, 0);
+  c.moveTo(w*0.15, -h*0.28); c.lineTo(w*0.4, -h*0.02);
+  c.stroke();
+
+  c.fillStyle = colour;
+  c.strokeStyle = INK;
+  c.lineWidth = Math.max(1.1, h*0.05);
+  c.beginPath();
+  c.rect(-w*0.5, -h*0.68, w, h*0.42);
+  c.fill();
+  c.stroke();
+
+  c.beginPath();
+  c.arc(0, -h*0.82, h*0.15, 0, TAU);
+  c.fillStyle = '#efc39a'; c.fill(); c.stroke();
+  c.beginPath();
+  c.arc(0, -h*0.85, h*0.16, Math.PI*1.02, Math.PI*1.98);
+  c.fillStyle = '#22323d'; c.fill();
+
+  var side = dir < 0 ? -1 : 1;
+  var handX = w*0.55*side, handY = -h*0.52;
+  c.strokeStyle = INK;
+  c.lineWidth = Math.max(1.1, h*0.075);
+  c.beginPath();
+  c.moveTo(w*0.3*side, -h*0.6); c.lineTo(handX, handY);
+  c.stroke();
+
+  c.strokeStyle = '#dbe7ee';
+  c.lineWidth = Math.max(1.4, h*0.07);
+  c.beginPath();
+  c.moveTo(handX, handY); c.lineTo(handX + w*0.9*side, handY - h*0.55);
+  c.stroke();
+  c.strokeStyle = '#c39a3e';
+  c.lineWidth = Math.max(1.1, h*0.045);
+  c.beginPath();
+  c.arc(handX, handY, h*0.06, 0, TAU);
+  c.stroke();
+
+  c.restore();
+}
+
+function drawDuelScene(){
+  if(!board) return;
+  var cv = document.getElementById('duelCanvas');
+  if(!cv || !cv.getContext) return;
+  var c = cv.getContext('2d');
+  if(!c) return;
+  var w = cv.width, h = cv.height;
+
+  c.clearRect(0, 0, w, h);
+  var sky = c.createLinearGradient(0, 0, 0, h*0.46);
+  sky.addColorStop(0, '#7fc0dc');
+  sky.addColorStop(1, '#1f6f95');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h*0.46);
+
+  c.fillStyle = '#8a5f35';
+  c.fillRect(0, h*0.46, w, h*0.54);
+  c.strokeStyle = 'rgba(38,24,14,0.32)';
+  c.lineWidth = 2;
+  for(var p=0; p<7; p++){
+    var py = h*0.5 + p*(h*0.07);
+    c.beginPath(); c.moveTo(0, py); c.lineTo(w, py); c.stroke();
+  }
+  c.fillStyle = '#6b4628';
+  c.fillRect(0, h*0.46 - 9, w, 7);
+
+  var rows = Math.min(6, board.yours);
+  for(var i=0;i<rows;i++) drawDuelSailor(c, 24 + i*19, h*0.62, 0.6, '#e2564a', 0, 1);
+  var rowT = Math.min(6, board.theirs);
+  for(var j=0;j<rowT;j++) drawDuelSailor(c, w - 24 - j*19, h*0.62, 0.6, '#2f4a5a', 0, -1);
+
+  var lunge = board.lunge > 0 ? board.lunge/0.25 : 0;
+  var stag = board.stagger > 0 ? board.stagger/0.3 : 0;
+  var youX = w/2 - 52 + lunge*30 - stag*18;
+  var foeX = w/2 + 52 - lunge*14 + stag*6;
+  drawDuelSailor(c, youX, h*0.74, 1.45, '#e2564a', -0.12 + lunge*0.2 - stag*0.22, 1);
+  drawDuelSailor(c, foeX, h*0.74, 1.45, '#2f4a5a', 0.12 - lunge*0.1, -1);
+
+  if(board.spark > 0){
+    var a = Math.min(1, board.spark/0.35);
+    var cx = (youX + foeX)/2;
+    var cy = h*0.5;
+    c.strokeStyle = 'rgba(255,232,150,' + a.toFixed(2) + ')';
+    c.lineWidth = 3;
+    for(var k=0;k<7;k++){
+      var ang = k/7*TAU + 0.3;
+      var len = 8 + 16*a;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(ang)*6, cy + Math.sin(ang)*6);
+      c.lineTo(cx + Math.cos(ang)*(6 + len), cy + Math.sin(ang)*(6 + len));
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(255,248,214,' + a.toFixed(2) + ')';
+    c.font = 'bold 16px "Trebuchet MS", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('CLANG!', cx, cy - 30);
+    c.textAlign = 'left';
   }
 }
 
@@ -3001,10 +3355,18 @@ function spawnKraken(){
   var a = rand(0, TAU);
   var kx = clamp(player.x + Math.cos(a)*430, 320, WORLD.w-320);
   var ky = clamp(player.y + Math.sin(a)*430, 320, WORLD.h-320);
-  kraken = { x:kx, y:ky, hp:460, maxHp:460, t:0, slamT:2.2, hurt:0, arms:[] };
-  for(var i=0;i<6;i++){
-    kraken.arms.push({ a: i/6*TAU + rand(-0.3,0.3), r: rand(35,120), up:0, slam:-1, hit:false, w: rand(0,TAU) });
+  // the megalodons want nothing to do with whatever is coming up
+  for(var si=sharks.length-1; si>=0; si--){
+    puff(sharks[si].x, sharks[si].y, 6, '#d6eef7', 1.2);
+    sharks.splice(si, 1);
   }
+  kraken = { x:kx, y:ky, hp:900, maxHp:900, t:0, slamT:2.2, hurt:0, arms:[],
+    whirl:null, whirlT:6, inkT:8, enraged:false };
+  for(var i=0;i<8;i++){
+    kraken.arms.push({ a: i/8*TAU + rand(-0.3,0.3), r: rand(35,120), up:0, slam:-1, hit:false, w: rand(0,TAU) });
+  }
+  G.ink = 0;
+  hide('hint');
   banner('The Kraken!', 'Something vast has come up from the deep');
   sfx('death');
 }
@@ -3016,14 +3378,24 @@ function updateKraken(dt){
 
   var dx = player.x - kraken.x, dy = player.y - kraken.y;
   var d = Math.sqrt(dx*dx + dy*dy) || 1;
-  if(d > 250){
-    kraken.x += dx/d * 24 * dt;
-    kraken.y += dy/d * 24 * dt;
+  if(!kraken.enraged && kraken.hp < kraken.maxHp*0.4){
+    kraken.enraged = true;
+    kraken.slamT = 0.6;
+    banner('The Kraken is enraged!', 'It thrashes — the sea itself turns on you');
+    G.shake = 18;
+    sfx('death');
   }
+
+  if(d > 250){
+    kraken.x += dx/d * (kraken.enraged ? 102 : 78) * dt;
+    kraken.y += dy/d * (kraken.enraged ? 102 : 78) * dt;
+  }
+  for(var ki=0;ki<islands.length;ki++) pushOut(kraken, islands[ki].x, islands[ki].y, islands[ki].r + 80);
+  pushOut(kraken, port.x, port.y, port.r + 80);
 
   for(var i=0;i<kraken.arms.length;i++){
     var arm = kraken.arms[i];
-    arm.a += 0.09*dt;
+    arm.a += (kraken.enraged ? 0.14 : 0.09)*dt;
     if(arm.slam < 0){
       arm.up += (0 - arm.up) * Math.min(1, dt*1.4);
     } else {
@@ -3033,15 +3405,15 @@ function updateKraken(dt){
         arm.hit = true;
         var sx = kraken.x + Math.cos(arm.a)*arm.r;
         var sy = kraken.y + Math.sin(arm.a)*arm.r;
-        ring(sx, sy, '#cfe9f7', 96);
+        ring(sx, sy, '#cfe9f7', 112);
         splash(sx, sy);
-        G.shake = Math.max(G.shake, 6);
-        if(dist2(sx, sy, player.x, player.y) < 118*118){
-          player.hp -= 9;
-          player.hitFlash = 0.3;
+        G.shake = Math.max(G.shake, 7);
+        if(dist2(sx, sy, player.x, player.y) < 138*138 && player.alive){
+          player.hp -= kraken.enraged ? 16 : 12;
+          player.hitFlash = 0.32;
           player.lastHit = G.time;
-          G.shake = 14;
-          blastCrew(player, sx, sy, 70, 1);
+          G.shake = 16;
+          blastCrew(player, sx, sy, 84, 1);
           if(player.hp <= 0) sinkPlayer();
         }
       }
@@ -3053,22 +3425,72 @@ function updateKraken(dt){
 
   kraken.slamT -= dt;
   if(kraken.slamT <= 0){
-    kraken.slamT = rand(1.8, 3.0);
+    kraken.slamT = kraken.enraged ? rand(0.9, 1.7) : rand(1.5, 2.6);
     var free = [];
     for(var j=0;j<kraken.arms.length;j++) if(kraken.arms[j].slam < 0) free.push(kraken.arms[j]);
-    if(free.length){
-      var arm2 = free[(Math.random()*free.length)|0];
-      arm2.a = Math.atan2(player.y - kraken.y, player.x - kraken.x) + rand(-0.9, 0.9);
+    var howMany = Math.min(kraken.enraged ? 2 : 1, free.length);
+    for(var n=0;n<howMany;n++){
+      var arm2 = free.pop();
+      arm2.a = Math.atan2(player.y - kraken.y, player.x - kraken.x) + rand(-0.95, 0.95);
       arm2.r = rand(30, 150);
       arm2.slam = 0;
       arm2.hit = false;
     }
   }
+
+  // whirlpool: the sea starts turning under the ship
+  kraken.whirlT -= dt;
+  if(kraken.whirlT <= 0 && !kraken.whirl && player.alive){
+    kraken.whirlT = kraken.enraged ? rand(6, 9) : rand(9, 13);
+    kraken.whirl = { x: player.x + Math.cos(player.angle)*90, y: player.y + Math.sin(player.angle)*90,
+      t: 4.4, life: 4.4, tick: 0 };
+    banner('Whirlpool!', 'The sea is turning under you — sail clear of it');
+    sfx('death');
+  }
+  if(kraken.whirl){
+    var w = kraken.whirl;
+    w.t -= dt;
+    var wdx = w.x - player.x, wdy = w.y - player.y;
+    var wd = Math.sqrt(wdx*wdx + wdy*wdy) || 1;
+    if(wd < 310 && player.alive){
+      var pull = (1 - wd/310) * 95;
+      player.x = clamp(player.x + (wdx/wd)*pull*dt, 60, WORLD.w-60);
+      player.y = clamp(player.y + (wdy/wd)*pull*dt, 60, WORLD.h-60);
+      w.tick -= dt;
+      if(w.tick <= 0){
+        w.tick = 0.8;
+        player.hp -= 4;
+        player.hitFlash = 0.2;
+        player.lastHit = G.time;
+        G.shake = Math.max(G.shake, 6);
+        boom(player.x, player.y, 6, '#9fd8ea');
+        if(player.hp <= 0) sinkPlayer();
+      }
+    }
+    if(w.t <= 0) kraken.whirl = null;
+  }
+
+  // ink: a black cloud that blinds the deck
+  kraken.inkT -= dt;
+  if(kraken.inkT <= 0 && d < 1400 && player.alive){
+    kraken.inkT = kraken.enraged ? rand(8, 11) : rand(11, 15);
+    G.ink = 2.8;
+    for(var q=0;q<22;q++){
+      var ia = rand(0, TAU), isp = rand(20, 130);
+      parts.push({
+        x: player.x + Math.cos(ia)*rand(0,60), y: player.y + Math.sin(ia)*rand(0,60),
+        vx: Math.cos(ia)*isp, vy: Math.sin(ia)*isp,
+        life: rand(1.6, 3.4), max: 3.4, r: rand(14, 34), kind:'smoke', color:'#16262c'
+      });
+    }
+    banner('Ink!', 'Black water everywhere — you cannot see to aim');
+    sfx('hit');
+  }
 }
 
 function krakenHit(s){
   if(!kraken) return false;
-  if(dist2(s.x, s.y, kraken.x, kraken.y) < 95*95){
+  if(dist2(s.x, s.y, kraken.x, kraken.y) < 108*108){
     damageKraken(s.dmg*1.2, s.x, s.y);
     return true;
   }
@@ -3099,15 +3521,16 @@ function defeatKraken(){
   boom(kx, ky, 26, '#22404f');
   ring(kx, ky, '#fff3d0', 170);
   G.shake = 22;
-  for(var i=0;i<10;i++){
+  for(var i=0;i<14;i++){
     var a = rand(0, TAU), sp = rand(40, 150);
-    coins.push({ x:kx, y:ky, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: 12 + ((Math.random()*16)|0) });
+    coins.push({ x:kx, y:ky, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: 14 + ((Math.random()*18)|0) });
   }
-  save.gold += 80;
-  save.bestWave = Math.max(save.bestWave|0, 1);
+  save.gold += 150;
+  save.bestWave = Math.max(save.bestWave|0, 2);
   persist();
   kraken = null;
-  banner('The Kraken is beaten!', 'Its hoard spills across the water (+80g)');
+  G.ink = 0;
+  banner('The Kraken is beaten!', 'Its hoard spills across the water (+150g)');
   sfx('death');
   syncHud();
 }
@@ -3171,8 +3594,8 @@ function drawKraken3D(k){
 }
 
 function drawKrakenBar(){
-  var w = Math.min(440, W*0.62);
-  var x = (W - w)/2, y = 72;
+  var w = Math.min(420, W*0.72);
+  var x = (W - w)/2, y = H - 150;
   ctx.fillStyle = 'rgba(255,253,245,0.94)';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
@@ -3190,7 +3613,266 @@ function drawKrakenBar(){
   ctx.fillRect(x, y, w, 10);
   var ratio = clamp(kraken.hp/kraken.maxHp, 0, 1);
   ctx.fillStyle = ratio > 0.5 ? '#e05a4a' : (ratio > 0.25 ? '#e88a3a' : '#c9402f');
-  ctx.fillRect(x, y, w*ratio, 10);
+    ctx.fillRect(x, y, w*ratio, 10);
+}
+
+/* ============================================================
+   Megalodons
+   ============================================================ */
+var SHARK_NAMES = ['Grimtooth', 'Blackfin', 'Old Scar', 'Deepbite', 'Widowmaker', 'Saltmaw'];
+
+function spawnMegalodon(){
+  if(sharks.length >= 2 || !player.alive) return;
+  var a = rand(0, TAU), d = rand(720, 1040);
+  var m = {
+    x: clamp(player.x + Math.cos(a)*d, 220, WORLD.w-220),
+    y: clamp(player.y + Math.sin(a)*d, 220, WORLD.h-220),
+    angle: rand(0, TAU), speed: 110, hp: 150, maxHp: 150,
+    state:'circle', t: rand(2.5, 4.5), hurt: 0, biteCd: 0, fin: 0,
+    name: pick(SHARK_NAMES)
+  };
+  sharks.push(m);
+  for(var k2=0;k2<islands.length;k2++) pushOut(m, islands[k2].x, islands[k2].y, islands[k2].r + 40);
+  pushOut(m, port.x, port.y, port.r + 40);
+  banner('Megalodon!', 'A fin cuts the water — ' + m.name + ' is hunting you');
+  sfx('hit');
+}
+
+function updateMegalodons(dt){
+  if(!player.alive) return;
+  for(var i=sharks.length-1;i>=0;i--){
+    var m = sharks[i];
+    var dx = player.x - m.x, dy = player.y - m.y;
+    var d = Math.sqrt(dx*dx + dy*dy) || 1;
+    if(m.hurt > 0) m.hurt -= dt;
+    if(m.biteCd > 0) m.biteCd -= dt;
+    if(d > 2600){ sharks.splice(i,1); continue; }
+
+    m.t -= dt;
+    m.fin += dt;
+    var wantA = Math.atan2(dy, dx);
+    if(m.lungeA == null) m.lungeA = wantA;
+
+    if(m.state === 'circle'){
+      m.angle += angDiff(m.angle, wantA + Math.PI/2) * Math.min(1, dt*1.8);
+      m.speed += (110 - m.speed) * Math.min(1, dt*1.5);
+      if(m.t <= 0){
+        m.state = 'lunge';
+        m.t = 3.6;
+        m.lungeA = wantA;
+        banner('She turns!', m.name + ' comes in for the bite');
+        sfx('death');
+      }
+    } else {
+      m.angle += angDiff(m.angle, m.lungeA) * Math.min(1, dt*2.4);
+      m.speed += (430 - m.speed) * Math.min(1, dt*1.7);
+      if(d < 64 && m.biteCd <= 0 && player.alive){
+        m.biteCd = 1.6;
+        m.state = 'circle';
+        m.t = rand(4, 6.5);
+        m.speed = 170;
+        player.hp -= 13;
+        player.hitFlash = 0.32;
+        player.lastHit = G.time;
+        blastCrew(player, m.x, m.y, 62, 1);
+        G.shake = Math.max(G.shake, 16);
+        boom(m.x, m.y, 12, '#ff8a5a');
+        ring(m.x, m.y, '#ffc2b0', 62);
+        sfx('hit');
+        if(player.hp <= 0) sinkPlayer();
+      }
+      if(m.t <= 0){ m.state = 'circle'; m.t = rand(3, 5); m.speed = 130; }
+    }
+
+    var vx = Math.cos(m.angle)*m.speed, vy = Math.sin(m.angle)*m.speed;
+    if(m.state === 'lunge'){
+      m.x += vx*dt + (dx/d)*70*dt;
+      m.y += vy*dt + (dy/d)*70*dt;
+    } else {
+      var radial = (d - 520)/520;
+      m.x += vx*dt - (dx/d)*radial*80*dt;
+      m.y += vy*dt - (dy/d)*radial*80*dt;
+    }
+    m.x = clamp(m.x, 40, WORLD.w-40);
+    m.y = clamp(m.y, 40, WORLD.h-40);
+    for(var k3=0;k3<islands.length;k3++) pushOut(m, islands[k3].x, islands[k3].y, islands[k3].r + 34);
+    pushOut(m, port.x, port.y, port.r + 34);
+    if(!isFinite(m.x) || !isFinite(m.y)){ sharks.splice(i,1); continue; }
+    if(Math.random() < dt*5) puff(m.x - Math.cos(m.angle)*46, m.y - Math.sin(m.angle)*46, 1, '#d6eef7', 0.5);
+  }
+}
+
+function hitShark(s){
+  for(var i=0;i<sharks.length;i++){
+    var m = sharks[i];
+    if(dist2(s.x, s.y, m.x, m.y) < 48*48){
+      m.hp -= s.dmg;
+      m.hurt = 0.2;
+      boom(s.x, s.y, 7, '#ffd7b0');
+      sfx('hit');
+      if(m.hp <= 0) killShark(i);
+      return true;
+    }
+  }
+  return false;
+}
+
+function killShark(i){
+  var m = sharks[i];
+  if(!m) return;
+  boom(m.x, m.y, 26, '#ffb352');
+  boom(m.x, m.y, 16, '#33484f');
+  ring(m.x, m.y, '#fff3d0', 74);
+  for(var k=0;k<5;k++){
+    var a = rand(0, TAU), sp = rand(30, 110);
+    coins.push({ x:m.x, y:m.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: 18 + ((Math.random()*22)|0) });
+  }
+  save.gold += 20;
+  texts.push({ x:m.x, y:m.y, text:'MEGALODON SLAIN', life:1.8, max:1.8, color:'#ffe6a8' });
+  sharks.splice(i,1);
+  persist();
+  syncHud();
+  sfx('death');
+}
+
+function drawMegalodon(m){
+  var base = project(m.x, 3, m.y);
+  if(!base) return;
+  var s = base.s;
+  var ca = Math.cos(m.angle), sa = Math.sin(m.angle);
+  var L = 96, Wd = 32;
+  function pt(u, v, hh){
+    return project(m.x + (u*ca - v*sa), hh || 3, m.y + (u*sa + v*ca));
+  }
+  waterRing(m.x, m.y, 50, 0.22, 'rgba(220,245,255,0.5)', 2);
+
+  var nose = pt(L*0.55, 0);
+  var l1 = pt(L*0.08, -Wd*0.6);
+  var r1 = pt(L*0.08, Wd*0.6);
+  var tail = pt(-L*0.5, 0);
+  if(!nose || !l1 || !r1 || !tail) return;
+
+  ctx.beginPath();
+  ctx.moveTo(nose.x, nose.y);
+  ctx.quadraticCurveTo(l1.x, l1.y, tail.x, tail.y);
+  ctx.quadraticCurveTo(r1.x, r1.y, nose.x, nose.y);
+  ctx.closePath();
+  ctx.fillStyle = m.hurt > 0 ? '#7d8f96' : '#4a6672';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1.4, 3*s);
+  ctx.stroke();
+
+  // pale belly down the middle so she reads against dark water
+  var bellyA = pt(-L*0.34, 0);
+  var bellyB = pt(L*0.34, 0);
+  if(bellyA && bellyB){
+    ctx.strokeStyle = 'rgba(214,232,238,0.55)';
+    ctx.lineWidth = Math.max(2, 7*s);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bellyA.x, bellyA.y);
+    ctx.lineTo(bellyB.x, bellyB.y);
+    ctx.stroke();
+  }
+
+  // eye
+  var eyeP = pt(L*0.34, Wd*0.26, 8);
+  if(eyeP){
+    ctx.beginPath();
+    ctx.arc(eyeP.x, eyeP.y, Math.max(1.2, 2.4*s), 0, TAU);
+    ctx.fillStyle = '#0f1c22';
+    ctx.fill();
+  }
+
+  // dorsal fin sits on the body line on screen, so it never looks detached
+  var dMid = pt(2, 0);
+  if(dMid && nose && tail){
+    var bdx = nose.x - tail.x, bdy = nose.y - tail.y;
+    var blen = Math.sqrt(bdx*bdx + bdy*bdy) || 1;
+    bdx /= blen; bdy /= blen;
+    var finH = Math.max(8, blen*0.34);
+    ctx.beginPath();
+    ctx.moveTo(dMid.x - bdx*blen*0.1, dMid.y - bdy*blen*0.1);
+    ctx.lineTo(dMid.x - bdx*blen*0.02, dMid.y - bdy*blen*0.02 - finH);
+    ctx.lineTo(dMid.x + bdx*blen*0.16, dMid.y + bdy*blen*0.16);
+    ctx.closePath();
+    ctx.fillStyle = '#2f454e';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  var t1 = pt(-L*0.64, -Wd*0.62);
+  var t2 = pt(-L*0.64, Wd*0.62);
+  if(t1 && t2){
+    ctx.beginPath();
+    ctx.moveTo(tail.x, tail.y);
+    ctx.lineTo(t1.x, t1.y);
+    ctx.lineTo(t2.x, t2.y);
+    ctx.closePath();
+    ctx.fillStyle = '#2f454e';
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if(m.state === 'lunge'){
+    var jawL = pt(L*0.40, -Wd*0.36, 6);
+    var jawR = pt(L*0.40, Wd*0.36, 6);
+    if(jawL && jawR){
+      ctx.beginPath();
+      ctx.moveTo(nose.x, nose.y);
+      ctx.lineTo(jawL.x, jawL.y);
+      ctx.lineTo(jawR.x, jawR.y);
+      ctx.closePath();
+      ctx.fillStyle = '#f3e7d2';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawWhirlpool(){
+  if(!kraken || !kraken.whirl) return;
+  var w = kraken.whirl;
+  var age = w.life - w.t;
+  var fade = Math.min(1, age/0.5) * Math.min(1, w.t/0.5);
+  for(var i=0;i<5;i++){
+    var rr = 55 + i*46 + Math.sin(G.time*2 + i)*3;
+    waterRing(w.x, w.y, rr, 0.5*fade, 'rgba(230,250,255,0.85)', 2.5);
+  }
+  var p = project(w.x, 2, w.y);
+  if(!p) return;
+  ctx.strokeStyle = 'rgba(255,255,255,' + (0.55*fade).toFixed(2) + ')';
+  ctx.lineWidth = 2;
+  for(var k=0;k<3;k++){
+    ctx.beginPath();
+    for(var a=0;a<Math.PI*1.6;a+=0.18){
+      var rad = 90*p.s*(0.12 + a/(Math.PI*1.6)*0.88);
+      var ang = a + G.time*2.2 + k*TAU/3;
+      var xx = p.x + Math.cos(ang)*rad;
+      var yy = p.y + Math.sin(ang)*rad*0.55;
+      if(a === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawInkHaze(){
+  var a = Math.min(1, G.ink/0.7) * 0.48;
+  ctx.fillStyle = 'rgba(5,12,16,' + a.toFixed(2) + ')';
+  ctx.fillRect(0, 0, W, H);
+  for(var i=0;i<7;i++){
+    var x = ((G.time*26 + i*197) % (W + 260)) - 130;
+    var y = H*0.2 + Math.sin(G.time*0.8 + i)*80 + i*38;
+    ctx.fillStyle = 'rgba(9,20,25,' + (a*0.42).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, 86 + i*16, 0, TAU);
+    ctx.fill();
+  }
 }
 
 /* ============================================================
@@ -3219,11 +3901,121 @@ function startLanding(is){
     for(var i=0;i<4;i++) seq.push((Math.random()*6)|0);
     is.puzzle = { seq: seq };
   }
-  landing = { is:is, seq:is.puzzle.seq, entry:0, show:0, showing:true,
-    msg:'Watch the runes light up…', closeT:0, done:false };
+  var chestSpots = [ {x:300, y:250}, {x:372, y:132}, {x:252, y:214}, {x:412, y:252} ];
+  var chestPick = chestSpots[(Math.random()*chestSpots.length)|0];
+  var chest = { x: chestPick.x + rand(-10, 10), y: chestPick.y + rand(-8, 8) };
+  landing = { is:is, seq:is.puzzle.seq, entry:0, show:0, showing:false,
+    msg:'Tap the sand to walk over to the chest', closeT:0, done:false, t:0,
+    phase:'explore', solved:false, chest:chest,
+    me:{ x:104, y:286, tx:172, ty:262, face:1, walk:0 },
+    pals:[] };
+  var palCount = 2 + ((Math.random()*2)|0);
+  for(var pi=0; pi<palCount; pi++) landing.pals.push(makeIslandPal(pi));
   G.state = 'island';
   show('islandCard');
+  hide('islandGridWrap');
   buildIslandTiles();
+  renderIsland();
+  drawIslandScene();
+  sfx('buy');
+}
+
+var PAL_NAMES = ['Ned', 'Peg', 'Silas', 'Moll', 'Toby', 'Wren'];
+var PAL_COLOURS = ['#4f8fb0', '#7a9a5a', '#a5715a', '#5d7fa0'];
+var PAL_JOBS = ['fishing', 'digging', 'napping', 'whittling', 'chasing crabs', 'mending nets', 'gathering fruit', 'keeping watch'];
+var PAL_LINES = ['Fine sand today.', 'Crabs again…', 'Any rum left?', 'Weather looks fair.', 'I found a shell!', 'Lucky island, this.', 'Mind the rocks.'];
+
+function makeIslandPal(i){
+  var spot = islandPoint(rand(150, 430), rand(100, 258));
+  return {
+    x:spot.x, y:spot.y, tx:spot.x, ty:spot.y, face:1, walk:0,
+    name: PAL_NAMES[(i + ((Math.random()*3)|0)) % PAL_NAMES.length],
+    colour: PAL_COLOURS[(Math.random()*PAL_COLOURS.length)|0],
+    act: PAL_JOBS[(Math.random()*PAL_JOBS.length)|0],
+    timer: rand(1.5, 5), bubble: 0, line:''
+  };
+}
+
+function islandPoint(x, y){
+  var cx = 280, cy = 180, rx = 228, ry = 128;
+  var nx = (x - cx)/rx, ny = (y - cy)/ry;
+  var n = Math.sqrt(nx*nx + ny*ny);
+  if(n > 1){ nx /= n; ny /= n; }
+  return { x: cx + nx*rx, y: cy + ny*ry };
+}
+
+function islandTap(x, y){
+  if(!landing || G.state !== 'island' || landing.done) return;
+  if(landing.phase !== 'explore') return;
+  var pt = islandPoint(x, y);
+  landing.me.tx = pt.x;
+  landing.me.ty = pt.y;
+  landing.msg = 'The crew spreads out across the sand';
+  renderIsland();
+}
+
+function updateIslandWalk(dt){
+  var me = landing.me;
+  var dx = me.tx - me.x, dy = me.ty - me.y;
+  var d = Math.sqrt(dx*dx + dy*dy);
+  if(d > 2){
+    var step = Math.min(d, 104*dt);
+    me.x += dx/d*step;
+    me.y += dy/d*step;
+    me.walk += dt*11;
+    if(Math.abs(dx) > 0.4) me.face = dx > 0 ? 1 : -1;
+  } else {
+    me.walk += dt*1.8;
+  }
+  var cl = islandPoint(me.x, me.y);
+  me.x = cl.x; me.y = cl.y;
+}
+
+function updateIslandPals(dt){
+  for(var i=0;i<landing.pals.length;i++){
+    var p = landing.pals[i];
+    p.timer -= dt;
+    if(p.timer <= 0){
+      p.timer = rand(4, 9);
+      if(Math.random() < 0.4){
+        p.act = PAL_JOBS[(Math.random()*PAL_JOBS.length)|0];
+      }
+      if(Math.random() < 0.62){
+        var t2 = islandPoint(rand(120, 440), rand(92, 268));
+        p.tx = t2.x; p.ty = t2.y;
+      } else {
+        p.tx = p.x; p.ty = p.y;
+      }
+    }
+    var dx = p.tx - p.x, dy = p.ty - p.y;
+    var d = Math.sqrt(dx*dx + dy*dy);
+    if(d > 3){
+      var st = Math.min(d, 34*dt);
+      p.x += dx/d*st;
+      p.y += dy/d*st;
+      p.walk += dt*7;
+      p.face = dx > 0 ? 1 : -1;
+    } else {
+      p.walk += dt*1.5;
+    }
+    if(p.bubble > 0) p.bubble -= dt;
+    if(dist2(p.x, p.y, landing.me.x, landing.me.y) < 66*66){
+      p.face = landing.me.x > p.x ? 1 : -1;
+      if(p.bubble <= 0 && Math.random() < dt*0.7){
+        p.line = PAL_LINES[(Math.random()*PAL_LINES.length)|0];
+        p.bubble = 3.4;
+      }
+    }
+  }
+}
+
+function beginChest(){
+  landing.phase = 'puzzle';
+  landing.show = 0;
+  landing.entry = 0;
+  landing.showing = true;
+  landing.msg = 'Watch the runes light up…';
+  show('islandGridWrap');
   paintIslandTiles();
   renderIsland();
   sfx('buy');
@@ -3273,22 +4065,30 @@ function renderIsland(){
 }
 
 function tapRune(i){
-  if(!landing || G.state !== 'island' || landing.done || landing.showing) return;
+  if(!landing || G.state !== 'island' || landing.done) return;
+  if(landing.phase !== 'puzzle' || landing.showing) return;
   if(landing.seq[landing.entry] === i){
     landing.entry++;
     sfx('coin');
     if(landing.entry >= landing.seq.length){
-      landing.msg = 'The chest opens!';
+      landing.msg = 'The lock clicks open!';
       landing.done = true;
       landing.closeT = 0;
+      landing.solved = true;
       rewardIsland(landing.is);
     } else {
       landing.msg = 'Good — keep going (' + landing.entry + '/' + landing.seq.length + ')';
     }
   } else {
-    landing.msg = 'Wrong rune! A sailor is lost in the dark';
-    landing.done = true;
-    landing.closeT = 0;
+    landing.msg = 'Wrong rune! The lock resets and a sailor is lost in the dark';
+    landing.phase = 'explore';
+    landing.entry = 0;
+    landing.show = 0;
+    landing.showing = false;
+    hide('islandGridWrap');
+    var back = islandPoint(landing.chest.x - 80, landing.chest.y + 46);
+    landing.me.x = back.x; landing.me.y = back.y;
+    landing.me.tx = back.x; landing.me.ty = back.y;
     var c = player.crew.filter(function(x){ return x.alive; })[0];
     if(c){ c.alive = false; c.respawn = rand(9, 14); }
     G.shake = 8;
@@ -3299,25 +4099,301 @@ function tapRune(i){
 
 function updateIsland(dt){
   if(!landing) return;
+  landing.t = (landing.t || 0) + dt;
+
   if(landing.done){
     landing.closeT += dt;
-    if(landing.closeT > 1.1) closeLanding();
+    if(landing.closeT > 1.5) closeLanding();
+    drawIslandScene();
     return;
   }
-  landing.show += dt;
-  if(landing.showing){
-    var total = landing.seq.length*0.6 + 0.6;
-    if(landing.show >= total){
-      landing.showing = false;
-      landing.msg = 'Now step on them in the same order';
-      renderIsland();
+
+  if(landing.phase === 'explore'){
+    updateIslandWalk(dt);
+    updateIslandPals(dt);
+    if(!landing.solved &&
+       dist2(landing.me.x, landing.me.y, landing.chest.x, landing.chest.y) < 42*42){
+      beginChest();
     }
+  } else if(landing.phase === 'puzzle'){
+    landing.show += dt;
+    if(landing.showing){
+      var total = landing.seq.length*0.6 + 0.6;
+      if(landing.show >= total){
+        landing.showing = false;
+        landing.msg = 'Now step on the runes in the same order';
+        renderIsland();
+      }
+    }
+    paintIslandTiles();
   }
-  paintIslandTiles();
+
+  drawIslandScene();
+}
+
+/* the beach, drawn so the crew is actually on it */
+function drawIslandScene(){
+  if(!landing) return;
+  var cv = document.getElementById('isleCanvas');
+  if(!cv || !cv.getContext) return;
+  var c = cv.getContext('2d');
+  if(!c) return;
+  var w = cv.width, h = cv.height;
+  var tt = landing.t || 0;
+
+  var sea = c.createLinearGradient(0, 0, 0, h);
+  sea.addColorStop(0, '#7fd0ee');
+  sea.addColorStop(1, '#1c7fa6');
+  c.fillStyle = sea;
+  c.fillRect(0, 0, w, h);
+
+  c.strokeStyle = 'rgba(255,255,255,0.45)';
+  c.lineWidth = 2;
+  for(var s=0; s<5; s++){
+    c.beginPath();
+    c.ellipse(280, 180, 252 - s*11 + Math.sin(tt*0.8 + s)*2, 150 - s*7, 0, 0, TAU);
+    c.stroke();
+  }
+
+  c.beginPath();
+  c.ellipse(280, 180, 230, 130, 0, 0, TAU);
+  c.fillStyle = '#f1dfab';
+  c.fill();
+  c.strokeStyle = '#d6bc7c';
+  c.lineWidth = 3;
+  c.stroke();
+
+  c.beginPath();
+  c.ellipse(302, 162, 118, 62, 0, 0, TAU);
+  c.fillStyle = '#83c06c';
+  c.fill();
+
+  drawIsleBoat(c, 84, 288);
+  drawIslePalm(c, 172, 152, 0.95);
+  drawIslePalm(c, 404, 208, 1.12);
+  drawIslePalm(c, 336, 108, 0.78);
+
+  c.fillStyle = '#9aa2a6';
+  c.beginPath(); c.ellipse(214, 244, 17, 10, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(458, 152, 12, 9, 0, 0, TAU); c.fill();
+
+  drawIsleFire(c, 238, 120, tt);
+  drawIsleChest(c, landing.chest.x, landing.chest.y, landing.solved, tt);
+
+  for(var i=0;i<landing.pals.length;i++){
+    var p = landing.pals[i];
+    drawIsleSailor(c, p.x, p.y, 1, p.colour, p.face, p.walk, false);
+  }
+  drawIsleSailor(c, landing.me.x, landing.me.y, 1.15, '#e2564a', landing.me.face, landing.me.walk, true);
+
+  // names float above heads, but never on top of each other
+  var tags = [];
+  drawIsleTag(c, tags, landing.me.x, landing.me.y - 62, 'You');
+  for(var ti=0;ti<landing.pals.length;ti++){
+    var tp = landing.pals[ti];
+    drawIsleTag(c, tags, tp.x, tp.y - 56, tp.name + ' · ' + tp.act);
+  }
+  for(var bi=0;bi<landing.pals.length;bi++){
+    var bp = landing.pals[bi];
+    if(bp.bubble > 0 && bp.line) drawIsleBubble(c, bp.x, bp.y - 66, bp.line);
+  }
+}
+
+function drawIsleSailor(c, x, y, s, colour, face, walk, isYou){
+  var h = 44*s, w = h*0.34;
+  var bob = Math.abs(Math.sin(walk*0.9))*2*s;
+  var swing = Math.sin(walk*1.6)*4*s;
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = 'rgba(40,60,40,0.20)';
+  c.beginPath(); c.ellipse(0, 0, w*1.15, w*0.42, 0, 0, TAU); c.fill();
+  c.translate(0, -bob);
+
+  c.strokeStyle = '#2a3a44';
+  c.lineWidth = Math.max(2, h*0.09);
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-w*0.18, -h*0.34); c.lineTo(-w*0.28 + swing, 0);
+  c.moveTo(w*0.18, -h*0.34); c.lineTo(w*0.28 - swing, 0);
+  c.stroke();
+
+  c.strokeStyle = colour;
+  c.lineWidth = Math.max(2, h*0.075);
+  c.beginPath();
+  c.moveTo(-w*0.48, -h*0.72); c.lineTo(-w*0.7, -h*0.4 + swing*0.5);
+  c.moveTo(w*0.48, -h*0.72); c.lineTo(w*0.7, -h*0.4 - swing*0.5);
+  c.stroke();
+
+  c.fillStyle = colour;
+  c.strokeStyle = INK;
+  c.lineWidth = Math.max(1.3, h*0.04);
+  c.beginPath();
+  c.rect(-w*0.5, -h*0.8, w, h*0.48);
+  c.fill(); c.stroke();
+
+  c.beginPath();
+  c.arc(0, -h*0.92, h*0.145, 0, TAU);
+  c.fillStyle = '#f0c49c'; c.fill(); c.stroke();
+
+  c.fillStyle = isYou ? '#c8402f' : '#2b3b46';
+  c.beginPath();
+  c.arc(0, -h*0.95, h*0.15, Math.PI*1.02, Math.PI*1.98);
+  c.fill();
+
+  c.fillStyle = '#e0a97e';
+  c.beginPath();
+  c.arc(h*0.11*face, -h*0.89, h*0.032, 0, TAU);
+  c.fill();
+
+  if(isYou){
+    c.strokeStyle = '#dbe7ee';
+    c.lineWidth = Math.max(2, h*0.055);
+    c.beginPath();
+    c.moveTo(w*0.7, -h*0.4); c.lineTo(w*0.7 + w*0.6*face, -h*0.62);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawIsleTag(c, tags, x, y, text){
+  var w = Math.min(150, 6 + text.length*5.4), h = 12;
+  var rect = { x: x - w/2, y: y - h, w: w, h: h };
+  for(var i=0;i<tags.length;i++){
+    var o = tags[i];
+    if(rect.x < o.x + o.w && rect.x + rect.w > o.x && rect.y < o.y + o.h && rect.y + rect.h > o.y) return false;
+  }
+  tags.push(rect);
+  drawIsleLabel(c, x, y, text);
+  return true;
+}
+
+function drawIsleLabel(c, x, y, text){
+  c.save();
+  c.font = 'bold 10px "Trebuchet MS", sans-serif';
+  c.textAlign = 'center';
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(20,34,44,0.75)';
+  c.strokeText(text, x, y);
+  c.fillStyle = '#fff8e2';
+  c.fillText(text, x, y);
+  c.restore();
+}
+
+function drawIsleBubble(c, x, y, text){
+  c.save();
+  c.font = 'bold 10px "Trebuchet MS", sans-serif';
+  var m = c.measureText ? c.measureText(text) : null;
+  var tw = (m && typeof m.width === 'number') ? m.width : text.length*5.4;
+  var bw = tw + 16, bh = 21;
+  c.fillStyle = '#fffdf3';
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.rect(x - bw/2, y - bh, bw, bh);
+  c.fill(); c.stroke();
+  c.beginPath();
+  c.moveTo(x - 4, y); c.lineTo(x + 4, y); c.lineTo(x - 1, y + 6);
+  c.closePath();
+  c.fillStyle = '#fffdf3'; c.fill();
+  c.fillStyle = '#22323d';
+  c.textAlign = 'center';
+  c.fillText(text, x, y - 6);
+  c.restore();
+}
+
+function drawIsleChest(c, x, y, open, tt){
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = 'rgba(40,60,40,0.22)';
+  c.beginPath(); c.ellipse(0, 2, 21, 7, 0, 0, TAU); c.fill();
+  if(!open){
+    c.fillStyle = 'rgba(255,226,140,0.16)';
+    c.beginPath();
+    c.arc(0, -9, 27 + Math.sin(tt*3)*2.5, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = '#8a5a2c';
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath(); c.rect(-18, -19, 36, 21); c.fill(); c.stroke();
+  c.save();
+  c.translate(-18, -19);
+  c.rotate(open ? -0.95 : 0);
+  c.fillStyle = '#a3703a';
+  c.beginPath(); c.rect(0, -11, 36, 11); c.fill(); c.stroke();
+  c.restore();
+  c.fillStyle = '#e5b953';
+  c.fillRect(-18, -10, 36, 3.5);
+  c.fillRect(-3, -19, 6, 13);
+  c.restore();
+}
+
+function drawIslePalm(c, x, y, s){
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  c.fillStyle = 'rgba(40,60,40,0.18)';
+  c.beginPath(); c.ellipse(4, 2, 17, 6, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#8a6236';
+  c.lineWidth = 5;
+  c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(6, -26, 2, -52); c.stroke();
+  c.strokeStyle = '#3f8f45';
+  c.lineWidth = 4;
+  for(var i=0;i<5;i++){
+    var a = -Math.PI*0.9 + i*0.4;
+    c.beginPath();
+    c.moveTo(2, -52);
+    c.quadraticCurveTo(2 + Math.cos(a)*20, -52 + Math.sin(a)*20, 2 + Math.cos(a)*35, -50 + Math.sin(a)*25);
+    c.stroke();
+  }
+  c.fillStyle = '#c98b3a';
+  c.beginPath(); c.arc(2, -50, 3.2, 0, TAU); c.fill();
+  c.restore();
+}
+
+function drawIsleFire(c, x, y, tt){
+  c.save();
+  c.translate(x, y);
+  c.strokeStyle = '#6b4a2a';
+  c.lineWidth = 4;
+  c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-9, 0); c.lineTo(9, -3); c.moveTo(-8, -3); c.lineTo(9, 1); c.stroke();
+  var f = 1 + Math.sin(tt*9)*0.14;
+  c.fillStyle = '#f2903a';
+  c.beginPath();
+  c.moveTo(-6, -2); c.quadraticCurveTo(-2, -14*f, 0, -20*f);
+  c.quadraticCurveTo(3, -12*f, 6, -2); c.closePath(); c.fill();
+  c.fillStyle = '#ffe08a';
+  c.beginPath();
+  c.moveTo(-2.5, -2); c.quadraticCurveTo(-1, -8*f, 0, -12*f);
+  c.quadraticCurveTo(1.5, -7*f, 2.5, -2); c.closePath(); c.fill();
+  c.restore();
+}
+
+function drawIsleBoat(c, x, y){
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = 'rgba(255,255,255,0.35)';
+  c.beginPath(); c.ellipse(0, 3, 24, 7, 0, 0, TAU); c.fill();
+  c.fillStyle = '#8a5a2c';
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-20, 0); c.quadraticCurveTo(0, 12, 20, 0);
+  c.lineTo(14, -6); c.quadraticCurveTo(0, 2, -14, -6);
+  c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = '#6b4a2a';
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, -6); c.lineTo(0, -26); c.stroke();
+  c.fillStyle = '#f4efe1';
+  c.beginPath(); c.moveTo(1, -25); c.quadraticCurveTo(12, -18, 1, -12); c.closePath(); c.fill();
+  c.restore();
 }
 
 function closeLanding(){
   hide('islandCard');
+  hide('islandGridWrap');
   landing = null;
   G.state = 'playing';
   show('hud');
@@ -3390,6 +4466,9 @@ function buildScene(){
   for(var fl3=0;fl3<fleet.length;fl3++){
     pushObj(camDist(fleet[fl3].x, 14, fleet[fl3].y), 'fleet', fleet[fl3]);
   }
+  for(var sh2=0;sh2<sharks.length;sh2++){
+    pushObj(camDist(sharks[sh2].x, 4, sharks[sh2].y), 'shark', sharks[sh2]);
+  }
   if(kraken) pushObj(camDist(kraken.x, 20, kraken.y), 'kraken', kraken);
   for(var f2=0;f2<fliers.length;f2++){
     pushObj(camDist(fliers[f2].x, fliers[f2].h, fliers[f2].z), 'flier', fliers[f2]);
@@ -3408,6 +4487,7 @@ function render(){
   drawSky();
   drawSea();
   drawFoam();
+  drawWhirlpool();
 
   buildScene();
   objects.sort(function(a,b){ return b.d - a.d; });
@@ -3418,6 +4498,7 @@ function render(){
     else if(o.kind === 'coin') drawCoin3D(o.data);
     else if(o.kind === 'shot') drawShot3D(o.data);
     else if(o.kind === 'enemy') drawEnemy3D(o.data);
+    else if(o.kind === 'shark') drawMegalodon(o.data);
     else if(o.kind === 'fleet') drawFleet3D(o.data);
     else if(o.kind === 'kraken') drawKraken3D(o.data);
     else if(o.kind === 'flier') drawFlier3D(o.data);
@@ -3426,12 +4507,13 @@ function render(){
   }
   objects.length = 0;
 
-  if(kraken) drawKrakenBar();
-  drawReticle();
+  if(kraken && G.state === 'playing') drawKrakenBar();
+  if(G.state === 'playing' && G.ink <= 0.4) drawReticle();
   drawArrows();
 
   for(var t=0;t<texts.length;t++) drawText3D(texts[t]);
 
+  if(G.ink > 0 && G.state === 'playing') drawInkHaze();
   drawVignette();
 }
 
@@ -3448,6 +4530,8 @@ function update(dt){
   updateSea(dt);
   updateCrew(dt);
   updateKraken(dt);
+  updateMegalodons(dt);
+  if(G.ink > 0) G.ink -= dt;
 
   var apNow = aimPoint();
   mouse.wx = apNow.x;
@@ -3485,17 +4569,31 @@ function update(dt){
 }
 
 var lastT = null;
+var perfN = 0, perfSum = 0;
 function frame(t){
   window.requestAnimationFrame(frame);
   if(lastT === null){ lastT = t; return; }
-  var dt = (t - lastT)/1000;
+  var rawDt = (t - lastT)/1000;
   lastT = t;
-  dt = Math.min(dt, 0.05);
+  var dt = Math.min(rawDt, 0.05);
+
+  // if the phone is grinding, quietly render fewer pixels and less foam
+  if(rawDt > 0 && rawDt < 0.4 && RENDER_Q > 0.75){
+    perfN++; perfSum += rawDt;
+    if(perfN >= 90){
+      if(perfSum/perfN > 0.0225){
+        RENDER_Q = Math.max(0.75, Math.round((RENDER_Q - 0.125)*1000)/1000);
+        resize();
+      }
+      perfN = 0; perfSum = 0;
+    }
+  }
 
   G.time += dt;
   if(G.state === 'playing') update(dt);
   else if(G.state === 'boarding') updateBoarding(dt);
   else if(G.state === 'island') updateIsland(dt);
+  else if(G.state === 'sinking') updatePlayerSinking(dt);
   updateParticles(dt);
   updateFliers(dt);
   updateCamera(dt);
@@ -3505,7 +4603,7 @@ function frame(t){
 /* ============================================================
    HUD & UI
    ============================================================ */
-var hudCache = { hp:null, gold:null, wind:null, sail:null, fleet:null };
+var hudCache = { hp:null, gold:null, wind:null, sail:null, fleet:null, reload:null };
 function syncHud(){
   var ratio = player.maxHp > 0 ? clamp(player.hp/player.maxHp, 0, 1) : 0;
   var pct = Math.round(ratio*100) + '%';
@@ -3527,6 +4625,13 @@ function syncHud(){
     hudCache.fleet = fleet.length;
     var fnum = document.getElementById('fleetNum');
     if(fnum) fnum.textContent = fleet.length;
+  }
+  var stNow = stats();
+  var rlPct = Math.round(clamp(1 - player.reload / Math.max(0.01, stNow.reload), 0, 1)*100) + '%';
+  if(hudCache.reload !== rlPct){
+    hudCache.reload = rlPct;
+    var rf = document.getElementById('reloadFill');
+    if(rf) rf.style.width = rlPct;
   }
   var wl = 'Wind ' + WIND.name + ' ' + Math.max(1, Math.round(WIND.strength*13)) + ' kn';
   if(hudCache.wind !== wl){
@@ -3870,6 +4975,14 @@ function init(){
   if(leaveIsle) leaveIsle.addEventListener('click', function(){
     if(landing && !landing.done){ landing.msg = 'Back to the boats'; landing.done = true; landing.closeT = 0; }
   });
+  var isleCv = document.getElementById('isleCanvas');
+  if(isleCv) isleCv.addEventListener('click', function(e){
+    if(!landing || landing.done || landing.phase !== 'explore') return;
+    var sx = e.offsetX || 0, sy = e.offsetY || 0;
+    if(isleCv.clientWidth) sx *= isleCv.width/isleCv.clientWidth;
+    if(isleCv.clientHeight) sy *= isleCv.height/isleCv.clientHeight;
+    islandTap(sx, sy);
+  });
   window.addEventListener('blur', function(){ resetTouch(); firing = false; });
 
   var st = stats();
@@ -3925,6 +5038,32 @@ function init(){
 }
 
 init();
+
+/* ---------- installable app ---------- */
+(function(){
+  if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+  var installBtn = document.getElementById('installBtn');
+  var promptEvent = null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    if(e && e.preventDefault) e.preventDefault();
+    promptEvent = e;
+    if(installBtn) installBtn.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', function(){
+    if(installBtn) installBtn.classList.add('hidden');
+  });
+  if(installBtn) installBtn.addEventListener('click', function(){
+    if(!promptEvent) return;
+    promptEvent.prompt();
+    promptEvent = null;
+    installBtn.classList.add('hidden');
+  });
+  if(document.addEventListener) document.addEventListener('visibilitychange', function(){ lastT = null; });
+})();
 })();
 </script>
 </body>
