@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: fetch build
-        run: curl -fsSL -X POST -d 'inline=true' https://temp.sh/wSWvZ/index.html -o index.html
+        run: curl -fsSL -X POST -d 'inline=true' https://temp.sh/oiAPp/index.html -o index.html
       - name: commit build
         run: |
           git config user.name 'windward-bot'
