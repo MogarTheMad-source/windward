@@ -142,6 +142,49 @@
     border:3px solid var(--ink);border-radius:12px;padding:11px 18px;box-shadow:3px 3px 0 rgba(15,34,48,.85);}
   .ghost-btn:hover{background:#eaf6ff;}
   .ghost-btn:disabled{opacity:.45;box-shadow:none;cursor:default;}
+  /* ---------- extra prompts ---------- */
+  #boardPrompt,#islandPrompt{position:absolute;left:50%;transform:translateX(-50%);background:var(--paper);
+    border:3px solid var(--ink);border-radius:999px;padding:8px 18px;font-size:13px;font-weight:bold;color:var(--ink);
+    box-shadow:4px 4px 0 rgba(15,34,48,.85);pointer-events:none;white-space:nowrap;}
+  #boardPrompt{bottom:104px;background:#ffe9c9;}
+  #islandPrompt{bottom:148px;background:#dff4e4;}
+  #boardPrompt b,#islandPrompt b{display:inline-block;min-width:22px;text-align:center;background:var(--sun);
+    border:2px solid var(--ink);border-radius:6px;padding:0 5px;margin:0 3px;}
+  #boardPrompt .tc,#islandPrompt .tc{display:none;}
+  body.touch #boardPrompt,body.touch #islandPrompt{pointer-events:auto;cursor:pointer;
+    bottom:calc(252px + env(safe-area-inset-bottom));}
+  body.touch #islandPrompt{bottom:calc(300px + env(safe-area-inset-bottom));}
+  body.touch #boardPrompt .kc,body.touch #islandPrompt .kc{display:none;}
+  body.touch #boardPrompt .tc,body.touch #islandPrompt .tc{display:inline;}
+
+  /* ---------- boarding duel ---------- */
+  .duel-card{width:min(520px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:22px;
+    padding:24px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;}
+  .duel-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
+  .duel-card > p{margin:0 0 16px;font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .duel-crews{display:flex;justify-content:center;gap:34px;margin:6px 0 16px;font-weight:bold;font-size:13px;color:var(--ink);}
+  .duel-crews .num{display:block;font-size:32px;font-family:Georgia,serif;line-height:1.05;}
+  .duel-bar{position:relative;height:38px;border:3px solid var(--ink);border-radius:12px;background:#e9f2f8;overflow:hidden;}
+  .duel-zone{position:absolute;left:37%;width:26%;top:0;bottom:0;background:linear-gradient(180deg,#ffe486,#f5bf3d);}
+  .duel-marker{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;left:50%;background:var(--ink);border-radius:4px;}
+  .duel-msg{min-height:20px;margin:12px 0 16px;font-weight:bold;font-size:13.5px;color:#3f5d6d;}
+  .duel-btns{display:flex;gap:12px;justify-content:center;}
+
+  /* ---------- island runes ---------- */
+  .isle-card{width:min(520px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:22px;
+    padding:24px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;}
+  .isle-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
+  .isle-card > p{font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 16px;}
+  #islandGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px;}
+  .rune{font-family:Georgia,serif;font-size:30px;padding:15px 0;border:3px solid var(--ink);border-radius:14px;
+    background:var(--paper-2);color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 rgba(15,34,48,.3);transition:.1s;}
+  .rune:hover{background:#e6f3ff;}
+  .rune.flash{background:var(--sun);box-shadow:0 0 0 4px rgba(255,212,71,.5);}
+  .rune.good{background:#bdf0cd;}
+  #islandMsg{min-height:20px;font-weight:bold;font-size:13.5px;color:#3f5d6d;margin-bottom:14px;}
+  #boardCard:not(.hidden) ~ #touch,
+  #islandCard:not(.hidden) ~ #touch{display:none;}
+
   /* ---------- touch controls ---------- */
   #touch{display:none;position:absolute;inset:0;pointer-events:none;z-index:4;}
   body.touch #touch{display:block;}
@@ -208,6 +251,7 @@
       <div class="bar"><div id="hullFill" class="fill"></div></div>
     </div>
     <div class="gold-pill"><span class="coin"></span><span id="goldNum">0</span></div>
+    <div class="gold-pill"><span>&#9875;</span><span id="fleetNum">0</span></div>
   </div>
   <div class="hud-right">
     <div id="windLabel">Wind NE 12 kn</div>
@@ -217,7 +261,9 @@
 
 <div id="banner"><div class="b1"></div><div class="b2"></div></div>
 <div id="dockPrompt" class="hidden"><span class="kc">Press <b>E</b> to dock at Port Royal</span><span class="tc">Tap to dock at Port Royal</span></div>
-<div id="hint" class="hidden">W / S raise &amp; lower sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click to fire &nbsp;·&nbsp; E to dock</div>
+<div id="boardPrompt" class="hidden"><span class="kc">Press <b>F</b> to board her</span><span class="tc">Tap to board her</span></div>
+<div id="islandPrompt" class="hidden"><span class="kc">Island &#183; press <b>G</b> to <span id="islandPromptLabel">send a landing party</span></span><span class="tc">Tap to <span id="islandPromptLabel2">send a landing party</span></span></div>
+<div id="hint" class="hidden">W / S sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click fire &nbsp;·&nbsp; F board &nbsp;·&nbsp; G land &nbsp;·&nbsp; E dock</div>
 
 <div id="titleScreen" class="overlay">
   <div class="title-card">
@@ -229,6 +275,8 @@
       <span><kbd>A</kbd><kbd>D</kbd> steer</span>
       <span><kbd>Click</kbd> or <kbd>Space</kbd> fire</span>
       <span><kbd>E</kbd> dock at port</span>
+      <span><kbd>F</kbd> board a ship</span>
+      <span><kbd>G</kbd> land on an island</span>
     </div>
     <button id="startBtn" class="big-btn">Set sail</button>
     <p class="save-note">Gold, upgrades and paintwork are saved on this device.</p>
@@ -244,12 +292,40 @@
     <div class="tabs">
       <button class="tab active" data-tab="upgrades" id="tabUpgrades">Upgrades</button>
       <button class="tab" data-tab="cosmetics" id="tabCosmetics">Cosmetics</button>
+      <button class="tab" data-tab="fleet" id="tabFleet">Fleet</button>
     </div>
     <div id="shopBody" class="shop-body"></div>
     <div class="shop-foot">
       <button id="repairBtn" class="ghost-btn">Repair hull</button>
       <button id="leaveBtn" class="big-btn">Set sail</button>
     </div>
+  </div>
+</div>
+
+<div id="boardCard" class="overlay hidden">
+  <div class="duel-card">
+    <h2 id="boardTitle">Board her</h2>
+    <p>Sword fight on the deck</p>
+    <div class="duel-crews">
+      <div>Your crew<span class="num" id="boardYours">0</span></div>
+      <div>Their crew<span class="num" id="boardTheirs">0</span></div>
+    </div>
+    <div class="duel-bar"><div class="duel-zone"></div><div class="duel-marker" id="boardMarker"></div></div>
+    <div class="duel-msg" id="boardMsg"></div>
+    <div class="duel-btns">
+      <button id="boardStrike" class="big-btn">Strike!</button>
+      <button id="boardFlee" class="ghost-btn">Back off</button>
+    </div>
+  </div>
+</div>
+
+<div id="islandCard" class="overlay hidden">
+  <div class="isle-card">
+    <h2 id="islandName">Island</h2>
+    <p>The crew goes ashore</p>
+    <div id="islandGrid"></div>
+    <div id="islandMsg"></div>
+    <button id="islandLeave" class="ghost-btn">Back to the ship</button>
   </div>
 </div>
 
@@ -428,7 +504,7 @@ var islands = [];
 
 // Open Caribbean: a scatter of islands to weave between, no lanes and no levels.
 function buildWorld(){
-  islands = [];
+  islands.length = 0;
   var step = 780;
   for(var gy=1; gy*step < WORLD.h; gy++){
     for(var gx=1; gx*step < WORLD.w; gx++){
@@ -438,7 +514,8 @@ function buildWorld(){
       var dp = Math.sqrt((x-port.x)*(x-port.x) + (y-port.y)*(y-port.y));
       if(dp < port.r + 470) continue;
       if(x < 300 || y < 300 || x > WORLD.w-300 || y > WORLD.h-300) continue;
-      islands.push({ x:x, y:y, r: rand(78, 172), seed: rand(0,TAU) });
+      islands.push({ x:x, y:y, r: rand(78, 172), seed: rand(0,TAU),
+        name: pick(ISLE_NAMES), looted: false, puzzle: null });
     }
   }
 }
@@ -469,7 +546,8 @@ function updateWind(dt){
 var G = {
   state:'title', time:0,
   cam:{ x:0, y:0 }, shake:0,
-  spawnTimer:0, nearPort:false, bannerTimer:null
+  spawnTimer:0, nearPort:false, nearIsland:null, boardTarget:null, bannerTimer:null,
+  takedowns:0
 };
 
 var player = {
@@ -500,6 +578,14 @@ function updateSailUi(){
 }
 
 var enemies = [], shots = [], coins = [], parts = [], texts = [], fliers = [];
+var fleet = [];            // ships you have taken
+var kraken = null;         // the boss, when it is about
+var board = null;          // the sword fight in progress
+var landing = null;        // the island puzzle in progress
+var SHIP_NAMES = ['Sea Lark','Gilded Gull','Marigold','Blessed Anne','Two Coins','Salt Rose',
+  'Windhover','Copper Kettle','Pale Horizon','Lucky Wren','Quiet Tide','Bright Penny'];
+var ISLE_NAMES = ['Palm Key','Smugglers Cove','Isla Verde','Dead Mans Cay','Ruby Shoal',
+  'Gull Rock','Turtle Islet','Mango Point','Saltfang Isle','Coconut Bluff'];
 
 var ENEMY_TYPES = {
   sloop:   { hp:26, accel:340, turn:1.95, radius:21, damage:5,  reload:2.1, gold:16, scale:0.82, range:400, sails:'#cfc6ae', hull:'#4a3324' },
@@ -585,17 +671,17 @@ var firing = false;
 
 var isTouch = ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 var touch = { left:false, right:false, sail:false, fire:false };
+var touchAim = null;   // where the last tap on the water landed
 
-// where the cannons are pointing: the cursor on desktop, the nearest target on a phone
+// Where the guns point: the cursor on desktop, and wherever you last tapped on a phone.
+// Nothing is ever locked onto for you.
 function aimPoint(){
   if(isTouch){
-    var best = null, bd = 1e9;
-    for(var i=0;i<enemies.length;i++){
-      var d = dist2(player.x, player.y, enemies[i].x, enemies[i].y);
-      if(d < bd){ bd = d; best = enemies[i]; }
+    // a mark left way behind you is stale — the guns swing back ahead of the bow
+    if(touchAim && Math.sqrt(dist2(touchAim.x, touchAim.y, player.x, player.y)) < 900){
+      return { x: touchAim.x, y: touchAim.y };
     }
-    if(best && bd < 780*780) return { x:best.x, y:best.y };
-    return { x: player.x + Math.cos(player.angle)*180, y: player.y + Math.sin(player.angle)*180 };
+    return { x: player.x + Math.cos(player.angle)*300, y: player.y + Math.sin(player.angle)*300 };
   }
   return screenToWater(mouse.x, mouse.y);
 }
@@ -639,12 +725,21 @@ window.addEventListener('keydown', function(e){
   if(k === 'e' || k === 'escape'){
     if(G.state === 'playing' && G.nearPort) openShop();
     else if(G.state === 'docked') closeShop();
+    else if(k === 'escape' && G.state === 'boarding') fleeBoarding();
+    else if(k === 'escape' && G.state === 'island' && landing && !landing.done){
+      landing.msg = 'Back to the boats';
+      landing.done = true;
+      landing.closeT = 0;
+    }
   }
   if(k === ' ' && G.state === 'playing') firing = true;
+  if(k === ' ' && G.state === 'boarding') boardStrike();
   if(G.state === 'playing' && !e.repeat){
     if(k === 'w' || k === 'arrowup') raiseSail();
     if(k === 's' || k === 'arrowdown') lowerSail();
     if(k === '1' || k === '2' || k === '3') setSail((+k) - 1);
+    if(k === 'f') startBoarding(boardTarget());
+    if(k === 'g') startLanding(nearestIsland());
   }
 });
 window.addEventListener('keyup', function(e){
@@ -673,6 +768,10 @@ canvas.addEventListener('pointerdown', function(e){
   updateMouse(e);
   var rightButton = (e.button === 2 || (e.buttons & 4));
   if(e.pointerType === 'touch' || rightButton){
+    if(e.pointerType === 'touch'){
+      var touched = screenToWater(mouse.x, mouse.y);
+      touchAim = { x: touched.x, y: touched.y };
+    }
     lookDrag = { x:e.clientX, y:e.clientY };
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   }
@@ -707,6 +806,9 @@ function startRun(){
   player.hitFlash = 0;
 
   enemies.length = 0; shots.length = 0; coins.length = 0; parts.length = 0; texts.length = 0;
+  fleet.length = 0; kraken = null; board = null; landing = null; G.takedowns = 0;
+  touchAim = null;
+  hide('boardCard'); hide('islandCard'); hide('boardPrompt'); hide('islandPrompt');
   G.spawnTimer = 3; G.shake = 0;
   player.sail = 1;
   player.crew = makeCrew(4);
@@ -737,7 +839,8 @@ function spawnEnemy(type){
     x:x, y:y, angle: rand(0,TAU), vx:0, vy:0,
     type:type, hp: t.hp*hpScale, maxHp: t.hp*hpScale,
     reload: rand(0.6, 1.8), radius: t.radius,
-    hitFlash: 0,
+    hitFlash: 0, hostile: false, name: pick(SHIP_NAMES),
+    roamA: rand(0,TAU), roamT: rand(1,4),
     crew: makeCrew(type === 'galleon' ? 5 : (type === 'frigate' ? 4 : 3))
   });
 }
@@ -839,16 +942,30 @@ function firePlayer(){
   var st = stats();
   player.reload = st.reload;
   var ap = aimPoint();
-  var aim = Math.atan2(ap.y - player.y, ap.x - player.x);
+
+  // a point right on top of the hull is no good to aim at: push it out ahead
+  var adx = ap.x - player.x, ady = ap.y - player.y;
+  var ad = Math.sqrt(adx*adx + ady*ady);
+  if(ad < 80){
+    var dirA = ad > 1 ? Math.atan2(ady, adx) : player.angle;
+    ap = { x: player.x + Math.cos(dirA)*260, y: player.y + Math.sin(dirA)*260 };
+    adx = ap.x - player.x; ady = ap.y - player.y;
+  }
+
+  // guns on the side that is actually facing the mark
   var perp = player.angle + Math.PI/2;
+  var side = (Math.cos(perp)*adx + Math.sin(perp)*ady) >= 0 ? 1 : -1;
+
   for(var i=0;i<st.shots;i++){
-    var off = (st.shots === 1) ? 0 : (i === 0 ? -1 : 1);
-    var sx = player.x + Math.cos(player.angle)*6 + Math.cos(perp)*off*13 - Math.cos(player.angle)*4;
-    var sy = player.y + Math.sin(player.angle)*6 + Math.sin(perp)*off*13 - Math.sin(player.angle)*4;
+    var along = st.shots === 1 ? 0 : (i === 0 ? -13 : 13);
+    var sx = player.x + Math.cos(player.angle)*along + Math.cos(perp)*side*24;
+    var sy = player.y + Math.sin(player.angle)*along + Math.sin(perp)*side*24;
+    // each ball leaves the muzzle straight at the mark, so two guns converge on it
+    var heading = Math.atan2(ap.y - sy, ap.x - sx);
     shots.push({
       x:sx, y:sy,
-      vx: Math.cos(aim + off*0.02)*640 + player.vx*0.35,
-      vy: Math.sin(aim + off*0.02)*640 + player.vy*0.35,
+      vx: Math.cos(heading)*660 + player.vx*0.15,
+      vy: Math.sin(heading)*660 + player.vy*0.15,
       life: 1.15, friendly:true, dmg: st.damage
     });
     puff(sx, sy, 5, '#efe2c4', 0.45);
@@ -863,11 +980,24 @@ function updateEnemies(dt){
     var t = ENEMY_TYPES[e.type];
     var dx = player.x-e.x, dy = player.y-e.y;
     var d = Math.sqrt(dx*dx+dy*dy) || 1;
-    var target = Math.atan2(dy,dx);
+    var fireAt = false, target, desire;
+
+    if(e.hostile){
+      target = Math.atan2(dy,dx);
+      desire = d > 300 ? 1 : (d < 175 ? -0.65 : 0.15);
+      fireAt = true;
+    } else {
+      // merchantmen mind their own business, and give a pirate a wide berth
+      e.roamT -= dt;
+      if(e.roamT <= 0){ e.roamT = rand(3.5, 7); e.roamA += rand(-1.2, 1.2); }
+      target = e.roamA;
+      desire = 0.7;
+      if(d < 300){ target = Math.atan2(-dy, -dx); desire = 1; }
+    }
+
     var da = angDiff(e.angle, target);
     e.angle += clamp(da, -1, 1) * t.turn * dt;
 
-    var desire = d > 300 ? 1 : (d < 175 ? -0.65 : 0.15);
     e.vx += Math.cos(e.angle) * t.accel * desire * dt;
     e.vy += Math.sin(e.angle) * t.accel * desire * dt;
 
@@ -899,7 +1029,7 @@ function updateEnemies(dt){
 
     if(e.hitFlash > 0) e.hitFlash -= dt;
     e.reload -= dt;
-    if(e.reload <= 0 && d < t.range && Math.abs(da) < 0.75){
+    if(fireAt && e.reload <= 0 && d < t.range && Math.abs(da) < 0.75){
       e.reload = t.reload * rand(0.85, 1.2);
       var aim = target + rand(-0.13, 0.13);
       shots.push({
@@ -926,14 +1056,11 @@ function updateShots(dt){
     }
 
     if(!dead && s.friendly){
-      for(var j=enemies.length-1;j>=0;j--){
+      if(kraken && krakenHit(s)) dead = true;
+      for(var j=enemies.length-1;j>=0 && !dead;j--){
         var e = enemies[j];
         if(dist2(s.x,s.y,e.x,e.y) < (e.radius+8)*(e.radius+8)){
-          e.hp -= s.dmg;
-          e.hitFlash = 0.18;
-          blastCrew(e, s.x, s.y, e.radius + 12, ENEMY_TYPES[e.type].scale);
-          boom(s.x, s.y, 8, '#ffbe66');
-          sfx('hit');
+          damageEnemy(e, s.dmg, s.x, s.y);
           dead = true;
           if(e.hp <= 0){
             killEnemy(j);
@@ -973,6 +1100,27 @@ function killEnemy(index){
   blastCrew(e, e.x, e.y, 999, ENEMY_TYPES[e.type].scale);
   enemies.splice(index,1);
   sfx('hit');
+  onTakedown();
+}
+
+// a shot that lands turns a peaceful trader into an enemy
+function damageEnemy(e, dmg, x, y){
+  e.hp -= dmg;
+  e.hitFlash = 0.18;
+  if(!e.hostile){
+    e.hostile = true;
+    e.reload = Math.max(e.reload, 0.7);
+    texts.push({ x:e.x, y:e.y, text:'HOSTILE!', life:1.3, max:1.3, color:'#ffd1a8' });
+    banner('They fight back!', e.name + ' runs up the black flag');
+  }
+  blastCrew(e, x, y, e.radius + 12, ENEMY_TYPES[e.type].scale);
+  boom(x, y, 8, '#ffbe66');
+  sfx('hit');
+}
+
+function onTakedown(){
+  G.takedowns++;
+  if(G.takedowns % 4 === 0) spawnKraken();
 }
 
 function updateCoins(dt){
@@ -1876,10 +2024,11 @@ function blastCrew(ship, x, y, radius, scale){
 }
 
 function updateCrew(dt){
-  for(var s=-1;s<enemies.length;s++){
-    var ship = s < 0 ? player : enemies[s];
-    if(!ship.crew) continue;
-    var scale = s < 0 ? 1 : (ENEMY_TYPES[ship.type] ? ENEMY_TYPES[ship.type].scale : 1);
+  var ships = [player].concat(enemies, fleet);
+  for(var s=0;s<ships.length;s++){
+    var ship = ships[s];
+    if(!ship || !ship.crew) continue;
+    var scale = ship === player ? 1 : (ENEMY_TYPES[ship.type] ? ENEMY_TYPES[ship.type].scale : 1);
     for(var i=0;i<ship.crew.length;i++){
       var c = ship.crew[i];
       if(!c.alive){
@@ -2216,6 +2365,34 @@ function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
     }
   }
 
+  // ---- the helm: an eight-spoke wheel on its stand
+  if(len > 56){
+    var whp = toW([-18, 12.2, 0]);
+    var wp = project(whp[0], whp[1], whp[2]);
+    if(wp){
+      var wr = Math.max(2.2, 3.0*scale*wp.s);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, wr*0.3);
+      ctx.beginPath(); ctx.arc(wp.x, wp.y, wr, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#a8793f'; ctx.lineWidth = Math.max(1.1, wr*0.18);
+      ctx.beginPath(); ctx.arc(wp.x, wp.y, wr, 0, TAU); ctx.stroke();
+      var spin = G.time*0.55;
+      for(var s3=0; s3<8; s3++){
+        var an2 = s3/8*TAU + spin;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(0.8, wr*0.14);
+        ctx.beginPath();
+        ctx.moveTo(wp.x, wp.y);
+        ctx.lineTo(wp.x + Math.cos(an2)*wr*0.94, wp.y + Math.sin(an2)*wr*0.94);
+        ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(wp.x, wp.y, Math.max(1, wr*0.26), 0, TAU);
+      ctx.fillStyle = trim; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+      strokeLine3D(toW([-18, 9, 0]), toW([-18, 12.2, 0]), shade(col.deck, -0.45), 0.1);
+    }
+  }
+
   // ---- bowsprit, figurehead and the stays running up to the masts
   if(len > 58){
     strokeLine3D(toW([33, 11, 0]), toW([57, 16, 0]), INK, 0.2);
@@ -2231,6 +2408,15 @@ function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
     strokeLine3D(toW([13, 78, 0]), toW([31, 9, 0]), rig, 0.02);
     strokeLine3D(toW([-7, 68, 0]), toW([-31, 14, 0]), rig, 0.02);
     strokeLine3D(toW([-37, 80, 0]), toW([-34, 9, 11]), rig, 0.016);
+
+    // ratlines up the shrouds, halyards on the masts and the anchor cable
+    for(var rr=0.22; rr<0.9; rr+=0.19){
+      strokeLine3D(toW([13, 78 - 69*rr, 13*rr]), toW([13, 78 - 69*rr, -13*rr]), rig, 0.009);
+    }
+    strokeLine3D(toW([14.4, 9, 0]), toW([14.4, 76, 0]), rig, 0.013);
+    strokeLine3D(toW([-6.2, 9, 0]), toW([-6.2, 66, 0]), rig, 0.013);
+    strokeLine3D(toW([33, 11, 0]), toW([41, 1, 6]), 'rgba(124,98,62,0.85)', 0.03);
+    strokeLine3D(toW([-34, 11, 6]), toW([-20, 9.4, 8]), rig, 0.014);
   }
 
   // ---- barrels and a coil of rope lashed to the deck
@@ -2349,11 +2535,14 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
 function drawEnemy3D(e){
   var t = ENEMY_TYPES[e.type];
   drawShipObject(e, {
-    hull: t.hull, deck: '#7a5a38', sails: t.sails, flag: '#12202b', emblem: 'skull'
+    hull: t.hull, deck: '#7a5a38', sails: t.sails,
+    flag: e.hostile ? '#12202b' : '#2f6f9b',
+    trim: e.hostile ? '#8a6a3a' : '#c9a86a',
+    emblem: e.hostile ? 'skull' : null
   }, e.angle, t.scale, false);
 
   var top = project(e.x, 70*t.scale, e.y);
-  if(top && e.hp < e.maxHp){
+  if(top && e.hp < e.maxHp && e.hostile){
     var w = clamp(46*top.s, 22, 70);
     var bx = top.x - w/2, by = top.y - 12;
     ctx.fillStyle = 'rgba(10,32,45,0.85)';
@@ -2482,31 +2671,6 @@ function drawReticle(){
   ctx.moveTo(p.x + r*1.2, p.y); ctx.lineTo(p.x + r*1.9, p.y);
   ctx.stroke();
 
-  if(isTouch){
-    var best = null, bd = 1e9;
-    for(var i=0;i<enemies.length;i++){
-      var d = dist2(player.x, player.y, enemies[i].x, enemies[i].y);
-      if(d < bd){ bd = d; best = enemies[i]; }
-    }
-    if(best && bd < 780*780){
-      var ep = project(best.x, 34, best.y);
-      if(ep){
-        var s2 = clamp(24*ep.s, 9, 40);
-        ctx.strokeStyle = '#ffd447';
-        ctx.lineWidth = 3;
-        var arm = s2*0.45;
-        var corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
-        for(var c2=0;c2<4;c2++){
-          var cxp = ep.x + corners[c2][0]*s2, cyp = ep.y + corners[c2][1]*s2;
-          ctx.beginPath();
-          ctx.moveTo(cxp - corners[c2][0]*arm, cyp);
-          ctx.lineTo(cxp, cyp);
-          ctx.lineTo(cxp, cyp - corners[c2][1]*arm);
-          ctx.stroke();
-        }
-      }
-    }
-  }
 }
 
 function drawArrows(){
@@ -2560,6 +2724,594 @@ function drawVignette(){
   }
 }
 
+/* ============================================================
+   Boarding, prizes and the fleet
+   ============================================================ */
+function aliveCrew(ship){
+  if(!ship || !ship.crew) return 0;
+  var n = 0;
+  for(var i=0;i<ship.crew.length;i++) if(ship.crew[i].alive) n++;
+  return n;
+}
+
+function boardTarget(){
+  if(!player.alive) return null;
+  var best = null, bd = 130*130;
+  for(var i=0;i<enemies.length;i++){
+    var e = enemies[i];
+    var d = dist2(player.x, player.y, e.x, e.y);
+    if(d < bd){ bd = d; best = e; }
+  }
+  return best;
+}
+
+function startBoarding(e){
+  if(!e || G.state !== 'playing' || !player.alive) return;
+  firing = false;
+  resetTouch();
+  hide('dockPrompt'); hide('islandPrompt'); hide('boardPrompt'); hide('hud');
+  var theirs = aliveCrew(e);
+  if(theirs <= 0){ captureShip(e); return; }   // empty deck: walk aboard and take her
+  board = {
+    e:e, yours:aliveCrew(player), theirs:theirs,
+    pos:0.5, dir:1, speed:1.05, idle:0,
+    msg:'Strike when the marker is over the gold band', flash:0, t:0
+  };
+  G.state = 'boarding';
+  show('boardCard');
+  renderBoard();
+  sfx('buy');
+}
+
+function renderBoard(){
+  if(!board) return;
+  var t1 = document.getElementById('boardTitle');
+  if(t1) t1.textContent = 'Board the ' + board.e.name;
+  var ys = document.getElementById('boardYours');
+  if(ys) ys.textContent = board.yours;
+  var ts = document.getElementById('boardTheirs');
+  if(ts) ts.textContent = board.theirs;
+  var msg = document.getElementById('boardMsg');
+  if(msg) msg.textContent = board.msg;
+  var mk = document.getElementById('boardMarker');
+  if(mk) mk.style.left = (board.pos*100).toFixed(1) + '%';
+}
+
+function boardStrike(){
+  if(!board || G.state !== 'boarding') return;
+  var inZone = board.pos > 0.37 && board.pos < 0.63;
+  board.idle = 0;
+  board.flash = 0.2;
+  if(inZone){
+    board.theirs--;
+    board.msg = board.theirs > 0 ? 'A clean cut! ' + board.theirs + ' still standing' : 'The deck is ours!';
+    sfx('hit');
+    ring(player.x, player.y, '#fff3d0', 30);
+  } else {
+    board.yours--;
+    board.msg = 'Parried — you lose a sailor';
+    sfx('hit');
+  }
+  if(board.theirs <= 0){ captureShip(board.e); return; }
+  if(board.yours <= 0){ repelBoarders(); return; }
+  renderBoard();
+}
+
+function updateBoarding(dt){
+  if(!board) return;
+  board.t += dt;
+  board.pos += board.dir * board.speed * dt;
+  if(board.pos > 1){ board.pos = 1; board.dir = -1; }
+  if(board.pos < 0){ board.pos = 0; board.dir = 1; }
+  if(board.flash > 0) board.flash -= dt;
+  var mk = document.getElementById('boardMarker');
+  if(mk) mk.style.left = (board.pos*100).toFixed(1) + '%';
+  board.idle += dt;
+  if(board.idle > 2.6){
+    board.idle = 0;
+    board.yours--;
+    board.msg = 'They press the attack — a sailor falls!';
+    sfx('hit');
+    if(board.yours <= 0){ repelBoarders(); return; }
+    renderBoard();
+  }
+}
+
+function closeBoarding(){
+  hide('boardCard');
+  board = null;
+}
+
+function captureShip(e){
+  var idx = enemies.indexOf(e);
+  if(idx >= 0) enemies.splice(idx, 1);
+  e.hostile = false;
+  e.owner = 'player';
+  e.mode = 'follow';
+  e.slot = rand(0, TAU);
+  e.tradeT = rand(4, 9);
+  e.crew = makeCrew(3);
+  e.hp = Math.max(e.hp, ENEMY_TYPES[e.type].hp * 0.5);
+  e.maxHp = Math.max(e.maxHp, e.hp);
+  e.vx = 0; e.vy = 0;
+  fleet.push(e);
+  save.gold += 12;
+  persist();
+  closeBoarding();
+  G.state = 'playing';
+  show('hud');
+  banner('Ship taken!', e.name + ' now sails under your colours');
+  texts.push({ x:e.x, y:e.y, text:'CAPTURED', life:1.6, max:1.6, color:'#ffe6a8' });
+  onTakedown();
+  syncHud();
+  try{ canvas.focus(); }catch(err){}
+}
+
+function repelBoarders(){
+  if(!board) return;
+  var e = board.e;
+  e.hostile = true;
+  player.hp = Math.max(1, player.hp - player.maxHp*0.12);
+  player.lastHit = G.time;
+  G.shake = 12;
+  blastCrew(player, player.x, player.y, 60, 1);
+  closeBoarding();
+  G.state = 'playing';
+  show('hud');
+  banner('Repelled!', 'You cut your way back to your own deck');
+  syncHud();
+}
+
+function fleeBoarding(){
+  if(!board) return;
+  board.e.hostile = true;
+  closeBoarding();
+  G.state = 'playing';
+  show('hud');
+  banner('Back to your deck', 'She will not forget that');
+  try{ canvas.focus(); }catch(err){}
+}
+
+// captured ships follow you, or run cargo between islands for a little income
+function updateFleet(dt){
+  for(var i=0;i<fleet.length;i++){
+    var f = fleet[i];
+    if(!f) continue;
+    var t = ENEMY_TYPES[f.type];
+    var tx, ty;
+    if(f.mode === 'trade'){
+      f.slot += dt*0.05;
+      tx = port.x + Math.cos(f.slot)*(port.r + 190);
+      ty = port.y + Math.sin(f.slot)*(port.r + 190);
+    } else {
+      f.slot += dt*0.12;
+      var back = player.angle + Math.PI + Math.sin(f.slot)*0.45;
+      tx = player.x + Math.cos(back)*170;
+      ty = player.y + Math.sin(back)*170;
+    }
+    var dx = tx - f.x, dy = ty - f.y;
+    var dd = Math.sqrt(dx*dx + dy*dy) || 1;
+    var want = dd > 40 ? Math.atan2(dy, dx) : f.angle;
+    f.angle += clamp(angDiff(f.angle, want), -1, 1) * t.turn * 1.15 * dt;
+
+    // a prize that has fallen behind crowds on sail to catch up again
+    var farAway = Math.sqrt(dist2(player.x, player.y, f.x, f.y));
+    if(f.mode === 'follow' && farAway > 1900){
+      f.x = player.x - Math.cos(player.angle)*250;
+      f.y = player.y - Math.sin(player.angle)*250;
+      farAway = 250;
+    }
+    var boost = f.mode === 'follow' ? clamp(1 + (farAway - 170)/180, 1, 3.2) : 1;
+
+    var throttle = dd > 40 ? 1 : 0.05;
+    f.vx += Math.cos(f.angle) * t.accel * 0.85 * boost * throttle * dt;
+    f.vy += Math.sin(f.angle) * t.accel * 0.85 * boost * throttle * dt;
+
+    var drag = Math.exp(-2.6*dt);
+    f.vx *= drag; f.vy *= drag;
+    var maxSp = t.accel/2.6*0.9*boost;
+    var sp = Math.sqrt(f.vx*f.vx + f.vy*f.vy);
+    if(sp > maxSp){ f.vx = f.vx/sp*maxSp; f.vy = f.vy/sp*maxSp; }
+    f.x = clamp(f.x + f.vx*dt, 40, WORLD.w-40);
+    f.y = clamp(f.y + f.vy*dt, 40, WORLD.h-40);
+    for(var k=0;k<islands.length;k++) pushOut(f, islands[k].x, islands[k].y, islands[k].r + f.radius*0.5);
+    pushOut(f, port.x, port.y, port.r + f.radius*0.5);
+    pushOut(f, player.x, player.y, player.radius + f.radius*0.9);
+
+    if(f.mode === 'trade' && dd < 80){
+      f.tradeT -= dt;
+      if(f.tradeT <= 0){
+        f.tradeT = 9;
+        var earn = 2 + ((Math.random()*4)|0);
+        save.gold += earn;
+        texts.push({ x:f.x, y:f.y, text:'+' + earn, life:1, max:1, color:'#ffe6a8' });
+        sfx('coin');
+        syncHud();
+      }
+    }
+  }
+}
+
+function drawFleet3D(f){
+  var t = ENEMY_TYPES[f.type];
+  drawShipObject(f, {
+    hull: cosSwatch('hull'), deck: '#7d5a33', sails: cosSwatch('sails'),
+    flag: '#12202b', trim: cosSwatch('trim'), emblem: save.cosmetics.flag
+  }, f.angle, t.scale, false);
+}
+
+/* ============================================================
+   The Kraken
+   ============================================================ */
+function spawnKraken(){
+  if(kraken) return;
+  var a = rand(0, TAU);
+  var kx = clamp(player.x + Math.cos(a)*430, 320, WORLD.w-320);
+  var ky = clamp(player.y + Math.sin(a)*430, 320, WORLD.h-320);
+  kraken = { x:kx, y:ky, hp:460, maxHp:460, t:0, slamT:2.2, hurt:0, arms:[] };
+  for(var i=0;i<6;i++){
+    kraken.arms.push({ a: i/6*TAU + rand(-0.3,0.3), r: rand(35,120), up:0, slam:-1, hit:false, w: rand(0,TAU) });
+  }
+  banner('The Kraken!', 'Something vast has come up from the deep');
+  sfx('death');
+}
+
+function updateKraken(dt){
+  if(!kraken) return;
+  kraken.t += dt;
+  if(kraken.hurt > 0) kraken.hurt -= dt;
+
+  var dx = player.x - kraken.x, dy = player.y - kraken.y;
+  var d = Math.sqrt(dx*dx + dy*dy) || 1;
+  if(d > 250){
+    kraken.x += dx/d * 24 * dt;
+    kraken.y += dy/d * 24 * dt;
+  }
+
+  for(var i=0;i<kraken.arms.length;i++){
+    var arm = kraken.arms[i];
+    arm.a += 0.09*dt;
+    if(arm.slam < 0){
+      arm.up += (0 - arm.up) * Math.min(1, dt*1.4);
+    } else {
+      arm.slam += dt;
+      arm.up = Math.sin(clamp(arm.slam/0.75, 0, 1)*Math.PI);
+      if(!arm.hit && arm.slam >= 0.7){
+        arm.hit = true;
+        var sx = kraken.x + Math.cos(arm.a)*arm.r;
+        var sy = kraken.y + Math.sin(arm.a)*arm.r;
+        ring(sx, sy, '#cfe9f7', 96);
+        splash(sx, sy);
+        G.shake = Math.max(G.shake, 6);
+        if(dist2(sx, sy, player.x, player.y) < 118*118){
+          player.hp -= 9;
+          player.hitFlash = 0.3;
+          player.lastHit = G.time;
+          G.shake = 14;
+          blastCrew(player, sx, sy, 70, 1);
+          if(player.hp <= 0) sinkPlayer();
+        }
+      }
+      if(arm.slam > 1.15){
+        arm.slam = -1; arm.hit = false; arm.r = rand(35, 125);
+      }
+    }
+  }
+
+  kraken.slamT -= dt;
+  if(kraken.slamT <= 0){
+    kraken.slamT = rand(1.8, 3.0);
+    var free = [];
+    for(var j=0;j<kraken.arms.length;j++) if(kraken.arms[j].slam < 0) free.push(kraken.arms[j]);
+    if(free.length){
+      var arm2 = free[(Math.random()*free.length)|0];
+      arm2.a = Math.atan2(player.y - kraken.y, player.x - kraken.x) + rand(-0.9, 0.9);
+      arm2.r = rand(30, 150);
+      arm2.slam = 0;
+      arm2.hit = false;
+    }
+  }
+}
+
+function krakenHit(s){
+  if(!kraken) return false;
+  if(dist2(s.x, s.y, kraken.x, kraken.y) < 95*95){
+    damageKraken(s.dmg*1.2, s.x, s.y);
+    return true;
+  }
+  for(var i=0;i<kraken.arms.length;i++){
+    var arm = kraken.arms[i];
+    var ax = kraken.x + Math.cos(arm.a)*arm.r;
+    var ay = kraken.y + Math.sin(arm.a)*arm.r;
+    if(dist2(s.x, s.y, ax, ay) < 44*44){
+      damageKraken(s.dmg*0.7, s.x, s.y);
+      return true;
+    }
+  }
+  return false;
+}
+
+function damageKraken(dmg, x, y){
+  if(!kraken) return;
+  kraken.hp -= dmg;
+  kraken.hurt = 0.2;
+  boom(x, y, 7, '#bfe7f7');
+  sfx('hit');
+  if(kraken.hp <= 0) defeatKraken();
+}
+
+function defeatKraken(){
+  var kx = kraken.x, ky = kraken.y;
+  boom(kx, ky, 44, '#9fe0f5');
+  boom(kx, ky, 26, '#22404f');
+  ring(kx, ky, '#fff3d0', 170);
+  G.shake = 22;
+  for(var i=0;i<10;i++){
+    var a = rand(0, TAU), sp = rand(40, 150);
+    coins.push({ x:kx, y:ky, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: 12 + ((Math.random()*16)|0) });
+  }
+  save.gold += 80;
+  save.bestWave = Math.max(save.bestWave|0, 1);
+  persist();
+  kraken = null;
+  banner('The Kraken is beaten!', 'Its hoard spills across the water (+80g)');
+  sfx('death');
+  syncHud();
+}
+
+function drawKraken3D(k){
+  for(var i=0;i<k.arms.length;i++){
+    var arm = k.arms[i];
+    var bx = k.x + Math.cos(arm.a)*arm.r;
+    var bz = k.y + Math.sin(arm.a)*arm.r;
+    var lift = 22 + arm.up*95;
+    var p0 = project(bx, 0, bz);
+    var p1 = project(bx + Math.cos(arm.a + 0.5)*20, lift*0.55, bz + Math.sin(arm.a + 0.5)*20);
+    var p2 = project(bx + Math.cos(arm.w)*10, lift, bz + Math.sin(arm.w)*10);
+    if(!p0 || !p1 || !p2) continue;
+    var wdt = Math.max(2, 8*p0.s*(arm.up > 0.15 ? 1.3 : 1));
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = wdt + 2.5;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y); ctx.stroke();
+    ctx.strokeStyle = k.hurt > 0 ? '#7a5f66' : '#2d5b63';
+    ctx.lineWidth = wdt;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y); ctx.stroke();
+    ctx.fillStyle = '#a8d3d8';
+    for(var s2=0.3; s2<0.95; s2+=0.3){
+      var qx = lerp(lerp(p0.x, p1.x, s2), lerp(p1.x, p2.x, s2), s2);
+      var qy = lerp(lerp(p0.y, p1.y, s2), lerp(p1.y, p2.y, s2), s2);
+      ctx.beginPath();
+      ctx.arc(qx, qy, Math.max(0.8, wdt*0.17), 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  var hp = project(k.x, 14, k.y);
+  if(!hp) return;
+  var r = Math.max(9, 44*hp.s);
+  waterRing(k.x, k.y, 120, 0.8, 'rgba(200,235,245,0.45)', 3);
+  ctx.beginPath();
+  ctx.ellipse(hp.x, hp.y, r, r*0.82, 0, 0, TAU);
+  ctx.fillStyle = k.hurt > 0 ? '#7a5f66' : '#2d5b63';
+  ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, r*0.08); ctx.stroke();
+  // hood
+  ctx.beginPath();
+  ctx.ellipse(hp.x, hp.y - r*0.42, r*0.82, r*0.55, 0, Math.PI, TAU);
+  ctx.fillStyle = k.hurt > 0 ? '#6a4f57' : '#244b53';
+  ctx.fill();
+  ctx.stroke();
+  for(var e=-1; e<=1; e+=2){
+    ctx.beginPath();
+    ctx.arc(hp.x + e*r*0.34, hp.y - r*0.1, Math.max(1.2, r*0.13), 0, TAU);
+    ctx.fillStyle = '#ffe15a'; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(0.8, r*0.05); ctx.stroke();
+  }
+  // beak
+  ctx.beginPath();
+  ctx.moveTo(hp.x - r*0.22, hp.y + r*0.34);
+  ctx.lineTo(hp.x, hp.y + r*0.62);
+  ctx.lineTo(hp.x + r*0.22, hp.y + r*0.34);
+  ctx.closePath();
+  ctx.fillStyle = '#d8c07a'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+function drawKrakenBar(){
+  var w = Math.min(440, W*0.62);
+  var x = (W - w)/2, y = 72;
+  ctx.fillStyle = 'rgba(255,253,245,0.94)';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.rect(x - 6, y - 26, w + 12, 44);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('THE KRAKEN', W/2, y - 10);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#d9e7f0';
+  ctx.fillRect(x, y, w, 10);
+  var ratio = clamp(kraken.hp/kraken.maxHp, 0, 1);
+  ctx.fillStyle = ratio > 0.5 ? '#e05a4a' : (ratio > 0.25 ? '#e88a3a' : '#c9402f');
+  ctx.fillRect(x, y, w*ratio, 10);
+}
+
+/* ============================================================
+   Islands: landing parties, runes and buried treasure
+   ============================================================ */
+function nearestIsland(){
+  if(!player.alive) return null;
+  var best = null, bd = 1e9;
+  for(var i=0;i<islands.length;i++){
+    var is = islands[i];
+    var d = Math.sqrt(dist2(player.x, player.y, is.x, is.y)) - is.r;
+    if(d < 130 && d < bd){ bd = d; best = is; }
+  }
+  return best;
+}
+
+function startLanding(is){
+  if(!is || G.state !== 'playing' || !player.alive) return;
+  if(aliveCrew(player) < 1){ banner('No landing party', 'Every sailor is needed aboard'); return; }
+  if(is.looted){ banner('Picked clean', is.name + ' has nothing left to find'); return; }
+  firing = false;
+  resetTouch();
+  hide('hud'); hide('dockPrompt'); hide('islandPrompt'); hide('boardPrompt');
+  if(!is.puzzle){
+    var seq = [];
+    for(var i=0;i<4;i++) seq.push((Math.random()*6)|0);
+    is.puzzle = { seq: seq };
+  }
+  landing = { is:is, seq:is.puzzle.seq, entry:0, show:0, showing:true,
+    msg:'Watch the runes light up…', closeT:0, done:false };
+  G.state = 'island';
+  show('islandCard');
+  buildIslandTiles();
+  paintIslandTiles();
+  renderIsland();
+  sfx('buy');
+}
+
+function buildIslandTiles(){
+  var grid = document.getElementById('islandGrid');
+  if(!grid) return;
+  while(grid.firstChild) grid.removeChild(grid.firstChild);
+  var marks = ['\u2726','\u2693','\u2620','\u273f','\u25c8','\u269c'];
+  for(var i=0;i<6;i++){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rune';
+    b.textContent = marks[i];
+    (function(idx){
+      b.addEventListener('click', function(){ tapRune(idx); });
+    })(i);
+    grid.appendChild(b);
+  }
+}
+
+function paintIslandTiles(){
+  var grid = document.getElementById('islandGrid');
+  if(!grid || !landing) return;
+  var kids = grid.children;
+  var active = -1;
+  if(landing.showing){
+    var step = 0.6;
+    var at = landing.show - 0.3;
+    if(at >= 0){
+      var idx = Math.floor(at/step);
+      if(idx < landing.seq.length && (at - idx*step) < step*0.62) active = landing.seq[idx];
+    }
+  }
+  for(var i=0;i<kids.length;i++){
+    if(kids[i].classList) kids[i].classList.toggle('flash', i === active);
+  }
+}
+
+function renderIsland(){
+  if(!landing) return;
+  var nm = document.getElementById('islandName');
+  if(nm) nm.textContent = landing.is.name;
+  var msg = document.getElementById('islandMsg');
+  if(msg) msg.textContent = landing.msg;
+}
+
+function tapRune(i){
+  if(!landing || G.state !== 'island' || landing.done || landing.showing) return;
+  if(landing.seq[landing.entry] === i){
+    landing.entry++;
+    sfx('coin');
+    if(landing.entry >= landing.seq.length){
+      landing.msg = 'The chest opens!';
+      landing.done = true;
+      landing.closeT = 0;
+      rewardIsland(landing.is);
+    } else {
+      landing.msg = 'Good — keep going (' + landing.entry + '/' + landing.seq.length + ')';
+    }
+  } else {
+    landing.msg = 'Wrong rune! A sailor is lost in the dark';
+    landing.done = true;
+    landing.closeT = 0;
+    var c = player.crew.filter(function(x){ return x.alive; })[0];
+    if(c){ c.alive = false; c.respawn = rand(9, 14); }
+    G.shake = 8;
+    sfx('hit');
+  }
+  renderIsland();
+}
+
+function updateIsland(dt){
+  if(!landing) return;
+  if(landing.done){
+    landing.closeT += dt;
+    if(landing.closeT > 1.1) closeLanding();
+    return;
+  }
+  landing.show += dt;
+  if(landing.showing){
+    var total = landing.seq.length*0.6 + 0.6;
+    if(landing.show >= total){
+      landing.showing = false;
+      landing.msg = 'Now step on them in the same order';
+      renderIsland();
+    }
+  }
+  paintIslandTiles();
+}
+
+function closeLanding(){
+  hide('islandCard');
+  landing = null;
+  G.state = 'playing';
+  show('hud');
+  syncHud();
+  try{ canvas.focus(); }catch(err){}
+}
+
+function rewardIsland(is){
+  is.looted = true;
+  var roll = Math.random();
+  if(roll < 0.55){
+    var g = 70 + ((Math.random()*140)|0);
+    save.gold += g;
+    is.rewardText = g + ' doubloons from a buried chest';
+  } else if(roll < 0.8){
+    var got = unlockRandomCosmetic();
+    if(got){
+      is.rewardText = 'a chest of ' + got + ' paintwork';
+    } else {
+      save.gold += 60;
+      is.rewardText = 'a chest of 60 doubloons';
+    }
+  } else {
+    player.hp = player.maxHp;
+    save.gold += 40;
+    is.rewardText = 'rum, powder and a full repair (+40g)';
+  }
+  persist();
+  banner('Treasure!', is.rewardText);
+  syncHud();
+}
+
+function unlockRandomCosmetic(){
+  var locked = [];
+  for(var g in COSMETICS){
+    if(!Object.prototype.hasOwnProperty.call(COSMETICS, g)) continue;
+    var items = COSMETICS[g].items, owned = save.unlocked[g] || [];
+    for(var i=0;i<items.length;i++){
+      if(owned.indexOf(items[i].id) < 0) locked.push({ g:g, item:items[i] });
+    }
+  }
+  if(!locked.length) return null;
+  var pickIt = locked[(Math.random()*locked.length)|0];
+  (save.unlocked[pickIt.g] = save.unlocked[pickIt.g] || []).push(pickIt.item.id);
+  return pickIt.item.name;
+}
+
 /* ---------- scene assembly ---------- */
 function buildScene(){
   objects.length = 0;
@@ -2582,6 +3334,10 @@ function buildScene(){
     var en = enemies[e2];
     pushObj(camDist(en.x, 14, en.y), 'enemy', en);
   }
+  for(var fl3=0;fl3<fleet.length;fl3++){
+    pushObj(camDist(fleet[fl3].x, 14, fleet[fl3].y), 'fleet', fleet[fl3]);
+  }
+  if(kraken) pushObj(camDist(kraken.x, 20, kraken.y), 'kraken', kraken);
   for(var f2=0;f2<fliers.length;f2++){
     pushObj(camDist(fliers[f2].x, fliers[f2].h, fliers[f2].z), 'flier', fliers[f2]);
   }
@@ -2609,12 +3365,15 @@ function render(){
     else if(o.kind === 'coin') drawCoin3D(o.data);
     else if(o.kind === 'shot') drawShot3D(o.data);
     else if(o.kind === 'enemy') drawEnemy3D(o.data);
+    else if(o.kind === 'fleet') drawFleet3D(o.data);
+    else if(o.kind === 'kraken') drawKraken3D(o.data);
     else if(o.kind === 'flier') drawFlier3D(o.data);
     else if(o.kind === 'player') drawPlayer3D();
     else if(o.kind === 'part') drawParticle3D(o.data);
   }
   objects.length = 0;
 
+  if(kraken) drawKrakenBar();
   drawReticle();
   drawArrows();
 
@@ -2630,10 +3389,12 @@ function update(dt){
   updateWind(dt);
   updatePlayer(dt);
   updateEnemies(dt);
+  updateFleet(dt);
   updateShots(dt);
   updateCoins(dt);
   updateSea(dt);
   updateCrew(dt);
+  updateKraken(dt);
 
   var apNow = aimPoint();
   mouse.wx = apNow.x;
@@ -2645,6 +3406,28 @@ function update(dt){
   if(G.nearPort !== wasNear){
     if(G.nearPort) show('dockPrompt'); else hide('dockPrompt');
   }
+
+  // a ship close enough to board
+  var bt = boardTarget();
+  if(!!bt !== !!G.boardTarget){
+    if(bt) show('boardPrompt'); else hide('boardPrompt');
+  }
+  G.boardTarget = bt;
+
+  // an island close enough to send the crew ashore
+  var isl = nearestIsland();
+  if(isl !== G.nearIsland){
+    if(isl){
+      show('islandPrompt');
+      var txt = isl.looted ? 'picked clean' : 'send a landing party';
+      var il = document.getElementById('islandPromptLabel');
+      if(il) il.textContent = txt;
+      var il2 = document.getElementById('islandPromptLabel2');
+      if(il2) il2.textContent = txt;
+    } else hide('islandPrompt');
+  }
+  G.nearIsland = isl;
+
   syncHud();
 }
 
@@ -2658,6 +3441,8 @@ function frame(t){
 
   G.time += dt;
   if(G.state === 'playing') update(dt);
+  else if(G.state === 'boarding') updateBoarding(dt);
+  else if(G.state === 'island') updateIsland(dt);
   updateParticles(dt);
   updateFliers(dt);
   updateCamera(dt);
@@ -2667,7 +3452,7 @@ function frame(t){
 /* ============================================================
    HUD & UI
    ============================================================ */
-var hudCache = { hp:null, gold:null, wind:null, sail:null };
+var hudCache = { hp:null, gold:null, wind:null, sail:null, fleet:null };
 function syncHud(){
   var ratio = player.maxHp > 0 ? clamp(player.hp/player.maxHp, 0, 1) : 0;
   var pct = Math.round(ratio*100) + '%';
@@ -2684,6 +3469,11 @@ function syncHud(){
     hudCache.gold = save.gold;
     var gn = document.getElementById('goldNum');
     if(gn) gn.textContent = save.gold;
+  }
+  if(hudCache.fleet !== fleet.length){
+    hudCache.fleet = fleet.length;
+    var fnum = document.getElementById('fleetNum');
+    if(fnum) fnum.textContent = fleet.length;
   }
   var wl = 'Wind ' + WIND.name + ' ' + Math.max(1, Math.round(WIND.strength*13)) + ' kn';
   if(hudCache.wind !== wl){
@@ -2750,11 +3540,11 @@ function clearNode(node){
 
 function setTab(tab){
   shopTab = tab;
-  var tu = document.getElementById('tabUpgrades');
-  var tc = document.getElementById('tabCosmetics');
-  if(tu && tc){
-    if(tab === 'upgrades'){ tu.classList.add('active'); tc.classList.remove('active'); }
-    else { tc.classList.add('active'); tu.classList.remove('active'); }
+  var ids = { upgrades:'tabUpgrades', cosmetics:'tabCosmetics', fleet:'tabFleet' };
+  for(var k in ids){
+    if(!Object.prototype.hasOwnProperty.call(ids, k)) continue;
+    var n = document.getElementById(ids[k]);
+    if(n) n.classList.toggle('active', k === tab);
   }
   renderShop();
 }
@@ -2817,7 +3607,7 @@ function renderShop(){
       row.appendChild(btn);
       main.appendChild(row);
     }
-  } else {
+  } else if(shopTab === 'cosmetics'){
     for(var group in COSMETICS){
       if(!Object.prototype.hasOwnProperty.call(COSMETICS, group)) continue;
       var g = COSMETICS[group];
@@ -2878,6 +3668,32 @@ function renderShop(){
       }
       block.appendChild(grid);
       main.appendChild(block);
+    }
+  } else {
+    if(!fleet.length){
+      main.appendChild(el('div', 'up-blurb',
+        'No prizes yet. Sail up to a merchantman, press F to board her, and win the deck in a sword fight. Captured ships fly your colours.'));
+    }
+    for(var fi=0;fi<fleet.length;fi++){
+      (function(ship){
+        var row = el('div', 'up-row');
+        var col = el('div', 'up-main');
+        col.appendChild(el('div', 'up-name', ship.name + ' \u00b7 ' + ship.type));
+        col.appendChild(el('div', 'up-blurb', ship.mode === 'trade'
+          ? 'Trading at Port Royal \u2014 sends a few doubloons home every so often'
+          : 'Sailing in your wake, guns ready'));
+        var btn = el('button', 'buy-btn', ship.mode === 'trade' ? 'Follow me' : 'Send trading');
+        btn.addEventListener('click', function(){
+          ship.mode = ship.mode === 'trade' ? 'follow' : 'trade';
+          ship.slot = rand(0, TAU);
+          ship.tradeT = 3;
+          sfx('coin');
+          renderShop();
+        });
+        row.appendChild(col);
+        row.appendChild(btn);
+        main.appendChild(row);
+      })(fleet[fi]);
     }
   }
 
@@ -2966,7 +3782,7 @@ function init(){
   var hintEl = document.getElementById('hint');
   if(isTouch){
     document.body.classList.add('touch');
-    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 tap SAIL for half or full canvas \u00b7 FIRE to shoot';
+    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 tap the water to aim \u00b7 SAIL for canvas \u00b7 FIRE to shoot \u00b7 tap prompts to board or land';
   }
   resetTouch();
   bindHold('tLeft','left');
@@ -2984,6 +3800,22 @@ function init(){
   var dockTap = document.getElementById('dockPrompt');
   if(dockTap) dockTap.addEventListener('click', function(){
     if(G.state === 'playing' && G.nearPort) openShop();
+  });
+  var boardTap = document.getElementById('boardPrompt');
+  if(boardTap) boardTap.addEventListener('click', function(){
+    if(G.state === 'playing') startBoarding(boardTarget());
+  });
+  var isleTap = document.getElementById('islandPrompt');
+  if(isleTap) isleTap.addEventListener('click', function(){
+    if(G.state === 'playing') startLanding(nearestIsland());
+  });
+  var strikeBtn = document.getElementById('boardStrike');
+  if(strikeBtn) strikeBtn.addEventListener('click', function(){ boardStrike(); });
+  var fleeBtn = document.getElementById('boardFlee');
+  if(fleeBtn) fleeBtn.addEventListener('click', function(){ fleeBoarding(); });
+  var leaveIsle = document.getElementById('islandLeave');
+  if(leaveIsle) leaveIsle.addEventListener('click', function(){
+    if(landing && !landing.done){ landing.msg = 'Back to the boats'; landing.done = true; landing.closeT = 0; }
   });
   window.addEventListener('blur', function(){ resetTouch(); firing = false; });
 
@@ -3029,6 +3861,8 @@ function init(){
   if(tu) tu.addEventListener('click', function(){ setTab('upgrades'); });
   var tc = document.getElementById('tabCosmetics');
   if(tc) tc.addEventListener('click', function(){ setTab('cosmetics'); });
+  var tf = document.getElementById('tabFleet');
+  if(tf) tf.addEventListener('click', function(){ setTab('fleet'); });
 
   window.addEventListener('keydown', function(e){
     if((e.key || '').toLowerCase() === 'escape' && G.state === 'docked') closeShop();
