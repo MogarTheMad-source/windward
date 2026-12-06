@@ -36,6 +36,9 @@
        padding:max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 16px max(18px, env(safe-area-inset-left));
        align-items:flex-start;font-size:14px;}
   .hud-left{display:flex;flex-direction:column;gap:10px;}
+  .legend-chips{display:flex;flex-wrap:wrap;gap:6px;max-width:236px;pointer-events:auto;}
+  .legend-chip{width:31px;height:31px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;
+    justify-content:center;font-size:10.5px;font-weight:bold;color:#fff6e0;box-shadow:3px 3px 0 rgba(15,34,48,.75);}
   .hull{background:var(--paper);border:3px solid var(--ink);border-radius:15px;padding:8px 13px 11px;width:232px;
         box-shadow:5px 5px 0 rgba(15,34,48,.85);}
   .hull-label{font-size:10.5px;font-weight:bold;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
@@ -333,6 +336,7 @@
     <div class="gold-pill"><span class="coin"></span><span id="goldNum">0</span></div>
     <div class="gold-pill"><span>&#9875;</span><span id="fleetNum">0</span></div>
     <div class="reload-pill"><span class="rl-label">Broadside</span><span class="rl-bar"><span id="reloadFill"></span></span></div>
+    <div id="legendChips" class="legend-chips hidden"></div>
     <div class="compass"><canvas id="compassCv" width="156" height="156"></canvas></div>
   </div>
   <div class="hud-right">
@@ -411,7 +415,7 @@
       <div>Your crew<span class="num" id="boardYours">0</span></div>
       <div>Their crew<span class="num" id="boardTheirs">0</span></div>
     </div>
-    <div class="duel-bar"><div class="duel-zone"></div><div class="duel-marker" id="boardMarker"></div></div>
+    <div class="duel-bar"><div class="duel-zone" id="duelZone"></div><div class="duel-marker" id="boardMarker"></div></div>
     <div class="duel-msg" id="boardMsg"></div>
     <div class="duel-btns">
       <button id="boardStrike" class="big-btn">Strike!</button>
@@ -627,11 +631,23 @@ var LEGENDS = [
     blurb:'+28% hull. She has held a deck against worse than you.' },
   { id:'roberts', name:'Bartholomew Roberts', title:'Black Bart', price:1100, port:'cartagena',
     hat:'#7d4a9c', fx:{ gold:0.30 },
-    blurb:'+30% gold from every wreck and prize.' }
+    blurb:'+30% gold from every wreck and prize.' },
+  { id:'omalley', name:'Grace O\u2019Malley', title:'the Sea Queen', price:950, port:'havana',
+    hat:'#2f6f6b', fx:{ board:1 },
+    blurb:'Her boarders widen the gap in any deck fight and swing slower, so you can pick your cut.' },
+  { id:'kidd', name:'William Kidd', title:'the Warden', price:900, port:'royal',
+    hat:'#3a4a66', fx:{ sharks:1 },
+    blurb:'Sharks keep their distance \u2014 the big fins turn away from your hull.' },
+  { id:'zheng', name:'Zheng Yi Sao', title:'the Fleet Queen', price:1000, port:'cartagena',
+    hat:'#a4463f', fx:{ discount:0.12 },
+    blurb:'12% off everything in every harbour. She drives a hard bargain.' },
+  { id:'lollonais', name:'Francois L\u2019Ollonais', title:'the Flail', price:1050, port:'tortuga',
+    hat:'#5a3a8a', fx:{ boardGold:0.6 },
+    blurb:'+60% gold when a prize is taken by boarding. He leaves nothing behind.' }
 ];
 
 function legendFx(){
-  var fx = { damage:0, defense:0, speed:0, reload:0, magnet:0, gold:0 };
+  var fx = { damage:0, defense:0, speed:0, reload:0, magnet:0, gold:0, board:0, sharks:0, discount:0, boardGold:0 };
   var owned = save.legends || [];
   for(var i=0;i<LEGENDS.length;i++){
     if(owned.indexOf(LEGENDS[i].id) < 0) continue;
@@ -645,6 +661,29 @@ function legendFx(){
 function legendById(id){
   for(var i=0;i<LEGENDS.length;i++) if(LEGENDS[i].id === id) return LEGENDS[i];
   return null;
+}
+
+function initialsOf(name){
+  return name.split(' ').map(function(w){ return w.charAt(0); }).join('').slice(0,2).toUpperCase();
+}
+
+// the crew that sails with you, on the HUD where you can see them
+function syncLegendChips(){
+  var wrap = document.getElementById('legendChips');
+  if(!wrap) return;
+  clearNode(wrap);
+  var ids = save.legends || [];
+  if(!ids.length){ if(wrap.classList) wrap.classList.add('hidden'); return; }
+  if(wrap.classList) wrap.classList.remove('hidden');
+  for(var i=0;i<ids.length;i++){
+    var L = legendById(ids[i]);
+    if(!L) continue;
+    var chip = el('div', 'legend-chip');
+    chip.style.background = L.hat;
+    chip.textContent = initialsOf(L.name);
+    chip.title = L.name + ' \u00b7 ' + L.blurb;
+    wrap.appendChild(chip);
+  }
 }
 
 function cosSwatch(group){
@@ -1146,6 +1185,7 @@ function startRun(){
   spawnEnemy(pick(['sloop','frigate']));
   G.spawnTimer = 6;
   syncHud();
+  syncLegendChips();
   try{ canvas.focus(); }catch(e){}
 }
 
@@ -1171,7 +1211,7 @@ function spawnEnemy(type){
 function updateSea(dt){
   G.sharkTimer = (G.sharkTimer || 0) - dt;
   if(G.sharkTimer <= 0){
-    G.sharkTimer = rand(26, 44);
+    G.sharkTimer = legendFx().sharks ? rand(80, 120) : rand(26, 44);
     // no new sharks while the kraken has the sea: one boss at a time
     if(!kraken && sharks.length < 2 && player.alive) spawnMegalodon();
   }
@@ -3455,7 +3495,7 @@ function startBoarding(e){
   if(theirs <= 0){ captureShip(e); return; }   // empty deck: walk aboard and take her
   board = {
     e:e, yours:aliveCrew(player), theirs:theirs,
-    pos:0.5, dir:1, speed:1.05, idle:0,
+    pos:0.5, dir:1, speed: 1.05 / (1 + (legendFx().board || 0) * 0.35), idle:0,
     msg:'Strike when the marker is over the gold band', flash:0, t:0,
     lunge:0, stagger:0, spark:0
   };
@@ -3465,8 +3505,17 @@ function startBoarding(e){
   sfx('buy');
 }
 
+function syncBoardZone(){
+  var z = document.getElementById('duelZone');
+  if(!z) return;
+  var bz = boardZone()*100;
+  z.style.left = (50 - bz).toFixed(1) + '%';
+  z.style.width = (bz*2).toFixed(1) + '%';
+}
+
 function renderBoard(){
   if(!board) return;
+  syncBoardZone();
   var t1 = document.getElementById('boardTitle');
   if(t1) t1.textContent = 'Board the ' + board.e.name;
   var ys = document.getElementById('boardYours');
@@ -3480,9 +3529,14 @@ function renderBoard(){
   drawDuelScene();
 }
 
+function boardZone(){
+  return 0.13 * (1 + (legendFx().board || 0) * 0.5);
+}
+
 function boardStrike(){
   if(!board || G.state !== 'boarding') return;
-  var inZone = board.pos > 0.37 && board.pos < 0.63;
+  var bz = boardZone();
+  var inZone = board.pos > 0.5 - bz && board.pos < 0.5 + bz;
   board.idle = 0;
   board.flash = 0.2;
   if(inZone){
@@ -3660,12 +3714,13 @@ function captureShip(e){
   e.maxHp = Math.max(e.maxHp, e.hp);
   e.vx = 0; e.vy = 0;
   fleet.push(e);
-  save.gold += 12;
+  var prize = Math.round(12 * (1 + (legendFx().boardGold || 0)));
+  save.gold += prize;
   persist();
   closeBoarding();
   G.state = 'playing';
   show('hud');
-  banner('Ship taken!', e.name + ' now sails under your colours');
+  banner('Ship taken!', e.name + ' now sails under your colours (+' + prize + 'g)');
   texts.push({ x:e.x, y:e.y, text:'CAPTURED', life:1.6, max:1.6, color:'#ffe6a8' });
   onTakedown();
   syncHud();
@@ -4118,6 +4173,7 @@ function spawnMegalodon(){
 
 function updateMegalodons(dt){
   if(!player.alive) return;
+  var sharkWard = legendFx().sharks;
   for(var i=sharks.length-1;i>=0;i--){
     var m = sharks[i];
     var dx = player.x - m.x, dy = player.y - m.y;
@@ -4160,6 +4216,18 @@ function updateMegalodons(dt){
         if(player.hp <= 0) sinkPlayer();
       }
       if(m.t <= 0){ m.state = 'circle'; m.t = rand(3, 5); m.speed = 130; }
+    }
+
+    // a shark-ward aboard sends the big fins the other way
+    if(sharkWard && d < 640){
+      var fleeA = Math.atan2(-dy, -dx);
+      m.state = 'circle';
+      m.t = Math.max(m.t, 1.4);
+      m.biteCd = Math.max(m.biteCd, 0.9);
+      m.angle += angDiff(m.angle, fleeA) * Math.min(1, dt*6);
+      m.speed += (170 - m.speed) * Math.min(1, dt*4);
+      m.x += (-dx/d) * 90 * dt;
+      m.y += (-dy/d) * 90 * dt;
     }
 
     var vx = Math.cos(m.angle)*m.speed, vy = Math.sin(m.angle)*m.speed;
@@ -5215,7 +5283,10 @@ function banner(title, sub){
 var shopTab = 'upgrades';
 
 var shopPort = PORTS[0];
-function priceOf(base){ return Math.max(1, Math.round(base * (shopPort ? shopPort.price : 1))); }
+function priceOf(base){
+  var off = 1 - Math.min(0.4, legendFx().discount || 0);
+  return Math.max(1, Math.round(base * (shopPort ? shopPort.price : 1) * off));
+}
 
 function setDockPrompt(p){
   if(!p) return;
@@ -5399,7 +5470,7 @@ function renderShop(){
     for(var lg=0; lg<LEGENDS.length; lg++) if(LEGENDS[lg].port === shopPort.key) here.push(LEGENDS[lg]);
     if(!here.length){
       main.appendChild(el('div', 'up-blurb',
-        'No legends keep this harbour. Tortuga, Nassau and Port Royal each have their own.'));
+        'No legends keep this harbour. Port Royal, Tortuga, Nassau, Havana, Saint-Domingue and Cartagena each have their own.'));
     }
     for(var li=0; li<here.length; li++){
       (function(L){
@@ -5407,7 +5478,7 @@ function renderShop(){
         var row = el('div', 'up-row legend-row');
         var face = el('div', 'legend-face');
         face.style.background = L.hat;
-        face.textContent = L.name.split(' ').map(function(w){ return w.charAt(0); }).join('').slice(0, 2);
+        face.textContent = initialsOf(L.name);
         var col = el('div', 'up-main');
         var nm = el('div', 'up-name', L.name);
         nm.appendChild(el('span', 'legend-tag', L.title));
@@ -5431,6 +5502,7 @@ function renderShop(){
           }
           renderShop();
           syncHud();
+          syncLegendChips();
         });
         row.appendChild(face);
         row.appendChild(col);
