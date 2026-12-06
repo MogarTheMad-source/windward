@@ -1791,6 +1791,42 @@ function drawSea(){
       ctx.fillRect(0, y, W, 2);
     }
   }
+
+  // long rolling swell, so the water is always moving
+  if(h > 30){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, top, W, h); ctx.clip();
+    for(var b=0; b<5; b++){
+      var rowY = top + h*(0.08 + b*0.19) + Math.sin(G.time*0.6 + b*1.3)*5;
+      var amp = 3 + b*2.8;
+      var spd = 0.8 + b*0.1;
+      for(var pass=0; pass<2; pass++){
+        ctx.beginPath();
+        for(var xx=-30; xx<=W+30; xx+=30){
+          var wy = rowY + Math.sin(xx*0.010 + G.time*spd + b*2.1)*amp + (pass === 0 ? 3.5 : 0);
+          if(xx === -30) ctx.moveTo(xx, wy); else ctx.lineTo(xx, wy);
+        }
+        if(pass === 0){
+          ctx.strokeStyle = 'rgba(10,60,90,0.20)'; ctx.lineWidth = 5;
+        } else {
+          ctx.strokeStyle = 'rgba(255,255,255,0.26)'; ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+      }
+      // little whitecaps breaking along the crest
+      for(var cwx = 16; cwx < W; cwx += 92){
+        var ph = Math.sin(cwx*0.010 + G.time*spd + b*2.1);
+        if(ph > 0.45){
+          var cwy = rowY + ph*amp;
+          ctx.beginPath();
+          ctx.moveTo(cwx, cwy + 1); ctx.lineTo(cwx + 12 + b*3, cwy + 1);
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.6 + b*0.4;
+          ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
+        }
+      }
+    }
+    ctx.restore();
+  }
 }
 
 function drawFoam(){
@@ -1820,22 +1856,38 @@ function drawFoam(){
       var p2 = project(wx + Math.cos(ang2)*len, 0.8, wz + Math.sin(ang2)*len*0.8);
       if(!p2) continue;
 
-      var alpha = 0.08 + a*0.42;
+      var lift = swell(wx, wz);
+      var liftPx = -lift*p1.s;
+      var crest = lift > 2.3;
+      var alpha = 0.08 + a*0.42 + (crest ? 0.15*a : 0);
       ctx.strokeStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
-      ctx.lineWidth = clamp(3.2*p1.s, 0.6, 5);
-      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.lineWidth = clamp(3.2*p1.s, 0.6, 5) + (crest ? clamp(2.2*p1.s, 0.5, 3) : 0);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y + liftPx); ctx.lineTo(p2.x, p2.y + liftPx); ctx.stroke();
 
       if(h > 0.74 && !lowQ){
         for(var k=-1;k<=1;k++){
           var qa = project(wx + Math.cos(ang2)*len*0.15 + k*6, 0.8, wz + Math.sin(ang2)*len*0.15 + k*4);
           var qb = project(wx + Math.cos(ang2)*len*0.62 + k*6, 0.8, wz + Math.sin(ang2)*len*0.62 + k*4);
           if(qa && qb){
-            ctx.beginPath(); ctx.moveTo(qa.x, qa.y); ctx.lineTo(qb.x, qb.y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(qa.x, qa.y - lift*qa.s); ctx.lineTo(qb.x, qb.y - lift*qb.s); ctx.stroke();
           }
         }
       }
     }
   }
+}
+
+/* ---------- swell ---------- */
+// the water is never still: this is how high the sea lifts a point, in world units
+function swell(x, z){
+  var t = G.time;
+  return Math.sin(x*0.010 + z*0.005 + t*0.85) * 2.4
+       + Math.sin(z*0.014 - t*1.15 + 1.7) * 1.8
+       + Math.sin((x + z)*0.006 + t*0.55) * 1.2;
+}
+function swellPitch(x, z, ang){
+  var dx = Math.cos(ang)*26, dz = Math.sin(ang)*26;
+  return clamp((swell(x + dx, z + dz) - swell(x - dx, z - dz)) * 0.010, -0.045, 0.045);
 }
 
 /* ---------- shared 3D helpers ---------- */
@@ -2616,9 +2668,10 @@ function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
   }
 }
 
-function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt){
+function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt, bob){
   sinkY = sinkY || 0;
   tilt = tilt || 0;
+  bob = bob || 0;
   var ca = Math.cos(angle), sa = Math.sin(angle);
   var centreD = camDist(ship.x, 12, ship.y);
   var s = CAM.focal / Math.max(60, centreD);
@@ -2626,12 +2679,12 @@ function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt){
 
   if(projectedLen < 22){
     // distance LOD: a simple coloured sliver
-    var bow = [ship.x + ca*30*scale, 6 - sinkY, ship.y + sa*30*scale];
-    var l = [ship.x - ca*26*scale - (-sa)*13*scale, 6 - sinkY, ship.y - sa*26*scale - ca*13*scale];
-    var r2 = [ship.x - ca*26*scale + (-sa)*13*scale, 6 - sinkY, ship.y - sa*26*scale + ca*13*scale];
+    var bow = [ship.x + ca*30*scale, 6 - sinkY + bob, ship.y + sa*30*scale];
+    var l = [ship.x - ca*26*scale - (-sa)*13*scale, 6 - sinkY + bob, ship.y - sa*26*scale - ca*13*scale];
+    var r2 = [ship.x - ca*26*scale + (-sa)*13*scale, 6 - sinkY + bob, ship.y - sa*26*scale + ca*13*scale];
     drawPoly3D([bow, l, r2], col.hull, INK, 1.4);
-    var mastTop = project(ship.x + ca*6*scale, 40*scale - sinkY, ship.y + sa*6*scale);
-    var mastBase = project(ship.x + ca*6*scale, 8*scale - sinkY, ship.y + sa*6*scale);
+    var mastTop = project(ship.x + ca*6*scale, 40*scale - sinkY + bob, ship.y + sa*6*scale);
+    var mastBase = project(ship.x + ca*6*scale, 8*scale - sinkY + bob, ship.y + sa*6*scale);
     if(mastTop && mastBase){
       ctx.strokeStyle = col.sails;
       ctx.lineWidth = Math.max(1.4, 7*s);
@@ -2658,7 +2711,7 @@ function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt){
   function toW(pt){
     return [
       ship.x + (pt[0]*ca - pt[2]*sa)*scale,
-      pt[1]*scale - sinkY + pt[0]*scale*tilt,
+      pt[1]*scale - sinkY + bob + pt[0]*scale*tilt,
       ship.y + (pt[0]*sa + pt[2]*ca)*scale
     ];
   }
@@ -2737,13 +2790,13 @@ function drawEnemy3D(e){
   var t = ENEMY_TYPES[e.type];
   var going = e.sinking > 0 ? clamp(1 - e.sinking/(e.sinkDur || 1.6), 0, 1) : 0;
   var sinkY = going*going*66;
-  var tilt = going*(e.sinkTilt || 0);
+  var tilt = going*(e.sinkTilt || 0) + swellPitch(e.x, e.y, e.angle);
   drawShipObject(e, {
     hull: t.hull, deck: '#7a5a38', sails: t.sails,
     flag: e.hostile ? '#12202b' : '#2f6f9b',
     trim: e.hostile ? '#8a6a3a' : '#c9a86a',
     emblem: e.hostile ? 'skull' : null
-  }, e.angle, t.scale, false, sinkY, tilt);
+  }, e.angle, t.scale, false, sinkY, tilt, swell(e.x, e.y));
 
   var top = project(e.x, 70*t.scale - sinkY, e.y);
   if(top && e.hp < e.maxHp && e.hostile && !(e.sinking > 0)){
@@ -2769,7 +2822,9 @@ function drawPlayer3D(){
     flag: '#12202b',
     trim: cosSwatch('trim'),
     emblem: save.cosmetics.flag
-  }, player.angle, 1, true, going*going*70, going*(player.sinkTilt || 0));
+  }, player.angle, 1, true, going*going*70,
+    going*(player.sinkTilt || 0) + swellPitch(player.x, player.y, player.angle),
+    swell(player.x, player.y));
 }
 
 /* ---------- coins, shots, particles ---------- */
@@ -3349,7 +3404,7 @@ function drawFleet3D(f){
   drawShipObject(f, {
     hull: cosSwatch('hull'), deck: '#7d5a33', sails: cosSwatch('sails'),
     flag: '#12202b', trim: cosSwatch('trim'), emblem: save.cosmetics.flag
-  }, f.angle, t.scale, false);
+  }, f.angle, t.scale, false, 0, swellPitch(f.x, f.y, f.angle), swell(f.x, f.y));
 }
 
 /* ============================================================
