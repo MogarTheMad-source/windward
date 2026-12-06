@@ -603,21 +603,107 @@ var WORLD = { w:13000, h:13000 };
 var port = { x: WORLD.w/2, y: WORLD.h/2, r: 240 };
 var islands = [];
 
-// Open Caribbean: a scatter of islands to weave between, no lanes and no levels.
+// The Caribbean, laid out like a chart: Cuba and the Greater Antilles across the
+// north, the Bahamas strewn over the north-east, the Lesser Antilles swinging away
+// to the south-east, the Spanish Main along the bottom rim, and cays and reefs in
+// every open stretch of water between them.
+var ISLE_COUNT = 128;
+
 function buildWorld(){
   islands.length = 0;
-  var step = 800;
-  for(var gy=1; gy*step < WORLD.h; gy++){
-    for(var gx=1; gx*step < WORLD.w; gx++){
-      if(Math.random() < 0.4) continue;
-      var x = gx*step + rand(-step*0.3, step*0.3);
-      var y = gy*step + rand(-step*0.3, step*0.3);
-      var dp = Math.sqrt((x-port.x)*(x-port.x) + (y-port.y)*(y-port.y));
-      if(dp < port.r + 470) continue;
-      if(x < 300 || y < 300 || x > WORLD.w-300 || y > WORLD.h-300) continue;
-      islands.push({ x:x, y:y, r: rand(78, 172), seed: rand(0,TAU),
-        name: pick(ISLE_NAMES), looted: false, puzzle: null });
+  var pool = ISLE_NAMES.slice();
+  for(var s=pool.length-1; s>0; s--){
+    var j = (Math.random()*(s+1))|0, tmp = pool[s]; pool[s] = pool[j]; pool[j] = tmp;
+  }
+  var cayNo = 0;
+
+  function addIsle(x, y, r, pad, name){
+    pad = pad == null ? 130 : pad;
+    if(x < 240 || y < 240 || x > WORLD.w-240 || y > WORLD.h-240) return false;
+    if(Math.hypot(x-port.x, y-port.y) < port.r + 520) return false;
+    for(var i=0;i<islands.length;i++){
+      var o = islands[i];
+      if(Math.hypot(x-o.x, y-o.y) < o.r + r + pad) return false;
     }
+    islands.push({ x:x, y:y, r:r, seed: rand(0,TAU),
+      name: name || (pool.length ? pool.pop() : 'Cay ' + (++cayNo)),
+      looted: false, puzzle: null });
+    return true;
+  }
+
+  // Cuba: a long spine of big islands running west to east
+  var cuba = [
+    [1250, 3320, 168, 'Havana Roads'],
+    [2200, 3160, 176, 'Matanzas'],
+    [3150, 3010, 182, 'Cienfuegos'],
+    [4120, 2890, 170, 'Jardines'],
+    [5080, 2750, 184, 'Camaguey'],
+    [6020, 2630, 174, 'Gibara'],
+    [6960, 2580, 162, 'Santiago de Cuba']
+  ];
+  for(var ci=0; ci<cuba.length; ci++) addIsle(cuba[ci][0], cuba[ci][1], cuba[ci][2], 130, cuba[ci][3]);
+
+  // Hispaniola, Puerto Rico, Jamaica and the Caymans
+  addIsle(8900, 3380, 188, 150, 'Hispaniola');
+  addIsle(9600, 3660, 148, 150, 'Samana');
+  addIsle(10720, 4160, 140, 150, 'Puerto Rico');
+  addIsle(7380, 4780, 150, 150, 'Jamaica');
+  addIsle(6100, 4320, 72, 150, 'Grand Cayman');
+  addIsle(6680, 4470, 56, 150, 'Little Cayman');
+
+  // the Bahamas, strewn across the north-east
+  var bahamas = [
+    [8300, 1200, 90, 'Bimini'], [9050, 880, 68, 'Cat Cay'],
+    [9700, 1520, 138, 'Andros'], [10500, 980, 118, 'Grand Bahama'],
+    [11200, 1360, 90, 'Eleuthera'], [11850, 900, 74, 'Abaco'],
+    [12100, 1700, 64, 'Harbour Island'], [10400, 2050, 82, 'Exuma'],
+    [11100, 2100, 68, 'Long Island'], [12000, 2450, 60, 'Ragged Island'],
+    [8600, 2150, 58, 'Cay Sal'], [9400, 2300, 62, 'Bimini Bank'],
+    [7900, 620, 58, 'Walker Cay'], [8700, 1650, 54, 'Bimini South'],
+    [9900, 700, 68, 'Great Isaac'], [10150, 1250, 56, 'Berry Islands'],
+    [10800, 1700, 60, 'New Providence'], [11500, 1000, 50, 'Spanish Wells'],
+    [11700, 2050, 56, 'Rum Cay'], [9600, 2450, 52, 'Ragged North']
+  ];
+  for(var bi=0; bi<bahamas.length; bi++) addIsle(bahamas[bi][0], bahamas[bi][1], bahamas[bi][2], 140, bahamas[bi][3]);
+
+  // the Lesser Antilles: a chain of small islands swinging away to the south-east
+  var arc = [
+    [11860, 5250, 116, 'Guadeloupe'], [11420, 6060, 96, 'Dominica'],
+    [10980, 6810, 90, 'Martinique'], [10480, 7500, 84, 'St Lucia'],
+    [9960, 8140, 92, 'St Vincent'], [9380, 8780, 78, 'Bequia'],
+    [8820, 9380, 86, 'Carriacou'], [8240, 9980, 74, 'Grenada'],
+    [7640, 10580, 74, 'Tobago'], [7040, 11100, 82, 'Trinidad']
+  ];
+  for(var ai=0; ai<arc.length; ai++) addIsle(arc[ai][0], arc[ai][1], arc[ai][2], 120, arc[ai][3]);
+  for(var si=0; si<arc.length-1; si++){      // the little islets strung between them
+    addIsle((arc[si][0]+arc[si+1][0])/2 + rand(-80,80),
+            (arc[si][1]+arc[si+1][1])/2 + rand(-80,80), rand(36,54), 110);
+  }
+
+  // the ABC islands and the Venezuelan coast
+  addIsle(4520, 11880, 116, 130, 'Aruba');
+  addIsle(5180, 12120, 94, 130, 'Curacao');
+  addIsle(5800, 11830, 102, 130, 'Bonaire');
+  addIsle(2960, 11960, 88, 130, 'Margarita');
+
+  // the Spanish Main: a nearly unbroken coast along the southern rim
+  var main = [
+    [1000, 12380, 188, 'Darien'], [1900, 12520, 184, 'Cartagena'],
+    [2780, 12420, 176, 'Santa Marta'], [3660, 12540, 180, 'Maracaibo Bar'],
+    [4540, 12400, 174, 'Coro'], [5420, 12520, 182, 'Cumana'],
+    [6300, 12380, 172, 'Barcelona'], [7180, 12500, 180, 'Orinoco'],
+    [8060, 12360, 174, 'Essequibo'], [8940, 12480, 182, 'Demerara'],
+    [9820, 12340, 172, 'Berbice'], [10700, 12460, 180, 'Oyapock'],
+    [11580, 12320, 174, 'Amazon Bar']
+  ];
+  for(var mi=0; mi<main.length; mi++) addIsle(main[mi][0], main[mi][1], main[mi][2], 100, main[mi][3]);
+
+  // open-water cays and reefs, so no horizon is empty
+  var guard = 0;
+  while(islands.length < ISLE_COUNT && guard++ < 8000){
+    var x = rand(500, WORLD.w-500), y = rand(500, WORLD.h-500);
+    if(Math.hypot(x-port.x, y-port.y) < port.r + 900) continue;
+    addIsle(x, y, rand(44, 94), 190);
   }
 }
 
@@ -687,7 +773,24 @@ var landing = null;        // the island puzzle in progress
 var SHIP_NAMES = ['Sea Lark','Gilded Gull','Marigold','Blessed Anne','Two Coins','Salt Rose',
   'Windhover','Copper Kettle','Pale Horizon','Lucky Wren','Quiet Tide','Bright Penny'];
 var ISLE_NAMES = ['Palm Key','Smugglers Cove','Isla Verde','Dead Mans Cay','Ruby Shoal',
-  'Gull Rock','Turtle Islet','Mango Point','Saltfang Isle','Coconut Bluff'];
+  'Gull Rock','Turtle Islet','Mango Point','Saltfang Isle','Coconut Bluff',
+  'Portobelo','Bocas del Toro','San Blas','Coiba','Pearl Cays','Corn Islands',
+  'Providencia','San Andres','Roatan','Guanaja','Utila','Belize Cay','Cozumel',
+  'Contoy','Holbox','Ambergris','Turneffe','Lighthouse Reef','Glovers Reef',
+  'Half Moon Cay','Trujillo','Omoa','Puerto Cabezas','Bastimentos','Taboga',
+  'Flamenco','Isla del Cano','Santa Catalina','Tortuga','Beata','Alta Vela','Saona',
+  'Catalina','Mona','Monito','Vieques','Culebra','St Thomas','St John','Tortola',
+  'Virgin Gorda','Anegada','Jost Van Dyke','Anguilla','St Martin','Saba',
+  'St Eustatius','St Kitts','Nevis','Redonda','Barbuda','Antigua','Montserrat',
+  'Petit St Vincent','Union Island','Mayreau','Canouan','Isle Quatre','Ronde',
+  'Petite Martinique','Bird Island','Tobago Cays','Soldado','Chacachacare','Monos',
+  'Patos','Gasparee','Los Roques','Aves','Orchila','Blanquilla','Cubagua','Coche',
+  'Klein Bonaire','Klein Curacao','Aruba North','Cayman Brac','Navassa',
+  'Morant Cays','Pedro Cays','Port Royal Cays','Ocho Rios','Port Antonio',
+  'Negril','Black River','Montego','Discovery Bay','Falmouth','Martha Brae',
+  'Green Island','Booby Cay','Salt Cay','Sandy Cay','Sand Cay','Long Cay',
+  'Pelican Cay','Manatee Cay','Frigate Cay','Lobster Cay','Conch Cay','Parrot Cay',
+  'Anchorage Cay','Wreck Reef','Coral Patch','Blue Hole','Dry Rocks','Sandbar Cay'];
 
 var ENEMY_TYPES = {
   sloop:   { hp:26, accel:340, turn:1.95, radius:21, damage:5,  reload:2.1, gold:16, scale:0.82, range:400, sails:'#cfc6ae', hull:'#4a3324' },
@@ -2002,6 +2105,22 @@ function waterRing(x, z, r, y, colour, lw, dash){
   ctx.restore();
 }
 
+// soft turquoise bank around an island, fading out into the blue
+function drawShallows(wx, wz, r){
+  var p = project(wx, 1, wz);
+  if(!p) return;
+  var rr = r * p.s;
+  if(rr < 10) return;
+  var g2 = ctx.createRadialGradient(p.x, p.y, rr*0.40, p.x, p.y, rr);
+  g2.addColorStop(0, 'rgba(122,232,214,0.22)');
+  g2.addColorStop(0.55, 'rgba(122,232,214,0.13)');
+  g2.addColorStop(1, 'rgba(122,232,214,0)');
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, rr, 0, TAU);
+  ctx.fillStyle = g2;
+  ctx.fill();
+}
+
 function screenCircle(worldX, worldY, worldZ, worldR, fill, ink, lw){
   var p = project(worldX, worldY, worldZ);
   if(!p) return null;
@@ -2032,6 +2151,9 @@ function islandShapeOf(ent, key, r, seed, wob, n){
 function drawIsland3D(is){
   var shape = islandShapeOf(is, '', is.r, is.seed, 0.085);
   var topY = 12;
+
+  // turquoise shallows, so every island sits on its own bank
+  drawShallows(is.x, is.y, is.r + 170);
 
   // surf ring on the water
   waterRing(is.x, is.y, is.r + 26, 1.2, 'rgba(255,255,255,0.85)', 5, [22, 16]);
@@ -2074,6 +2196,24 @@ function drawIsland3D(is){
     var wx = is.x + Math.cos(pa)*is.r*0.4;
     var wz = is.y + Math.sin(pa)*is.r*0.4;
     drawPalm(wx, topY + 2, wz, 1);
+  }
+
+  // her name, so the water reads like a chart
+  if(is.name){
+    var nmP = project(is.x, 26, is.y);
+    var nmD = Math.hypot(is.x - CAM.pos[0], is.y - CAM.pos[2]);
+    if(nmP && nmD < 1600 && nmP.s > 0.42 && nmP.x > -180 && nmP.x < W+180 && nmP.y > CAM.horizon && nmP.y < H+40){
+      var nmA = clamp((1600 - nmD)/520, 0, 1) * 0.9;
+      ctx.save();
+      ctx.globalAlpha = nmA;
+      ctx.font = 'bold ' + clamp(14*nmP.s, 11, 18).toFixed(1) + 'px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3.6; ctx.strokeStyle = 'rgba(9,32,46,0.9)';
+      ctx.strokeText(is.name, nmP.x, nmP.y);
+      ctx.fillStyle = '#fffdf5';
+      ctx.fillText(is.name, nmP.x, nmP.y);
+      ctx.restore();
+    }
   }
 }
 
@@ -2137,6 +2277,7 @@ function drawPort3D(){
   var shape = islandShapeOf(p, '_port', p.r, 1.7, 0.055, 22);
   var topY = 14;
 
+  drawShallows(p.x, p.y, p.r + 200);
   waterRing(p.x, p.y, p.r + 30, 1.2, 'rgba(255,255,255,0.9)', 6, [26, 16]);
   waterRing(p.x, p.y, p.r + 52, 0.9, 'rgba(255,255,255,0.38)', 3, [12, 22]);
 
@@ -2225,6 +2366,20 @@ function drawPort3D(){
   if(G.nearPort && G.state === 'playing'){
     waterRing(p.x, p.y, p.r + 96, 1.4,
       'rgba(255,255,255,' + (0.55 + Math.sin(G.time*4)*0.2).toFixed(2) + ')', 4, [16, 14]);
+  }
+
+  // the home port, named from a mile off
+  var pp = project(p.x, 30, p.y);
+  if(pp && pp.s > 0.42 && pp.x > -180 && pp.x < W+180 && pp.y > CAM.horizon && pp.y < H+40){
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.font = 'bold ' + clamp(16*pp.s, 12, 20).toFixed(1) + 'px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3.8; ctx.strokeStyle = 'rgba(9,32,46,0.9)';
+    ctx.strokeText('PORT ROYAL', pp.x, pp.y);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('PORT ROYAL', pp.x, pp.y);
+    ctx.restore();
   }
 }
 
