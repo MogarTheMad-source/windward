@@ -36,7 +36,9 @@
        padding:max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 16px max(18px, env(safe-area-inset-left));
        align-items:flex-start;font-size:14px;}
   .hud-left{display:flex;flex-direction:column;gap:10px;}
-  .legend-chips{display:flex;flex-wrap:wrap;gap:6px;max-width:236px;pointer-events:auto;}
+  .legend-chips{display:flex;flex-wrap:wrap;gap:6px;max-width:236px;pointer-events:auto;cursor:pointer;}
+  .legend-chips:hover .legend-chip{transform:translateY(-2px);}
+  .legend-chip{transition:transform .12s;}
   .legend-chip{width:31px;height:31px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;
     justify-content:center;font-size:10.5px;font-weight:bold;color:#fff6e0;box-shadow:3px 3px 0 rgba(15,34,48,.75);}
   .hull{background:var(--paper);border:3px solid var(--ink);border-radius:15px;padding:8px 13px 11px;width:232px;
@@ -233,6 +235,24 @@
     max-height:94vh;overflow-y:auto;}
   #isleCanvas{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:14px;
     background:#2bb3e8;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14);margin:0 auto 12px;touch-action:manipulation;}
+  .crew-card{width:min(580px,100%);max-height:94vh;overflow-y:auto;background:var(--paper);border:4px solid var(--ink);
+    border-radius:22px;padding:22px 22px 18px;box-shadow:10px 10px 0 rgba(15,34,48,.9);text-align:center;}
+  .crew-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
+  .crew-card > p{margin:0 0 14px;font-size:11.5px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  #crewList{display:flex;flex-direction:column;gap:9px;text-align:left;margin-bottom:14px;
+    max-height:min(60vh,470px);overflow-y:auto;padding-right:2px;}
+  .crew-row{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:3px solid var(--ink);
+    border-radius:14px;background:var(--paper-2);box-shadow:3px 3px 0 rgba(15,34,48,.22);}
+  .crew-face{width:38px;height:38px;flex:0 0 auto;border:3px solid var(--ink);border-radius:50%;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;letter-spacing:.04em;}
+  .crew-body{flex:1 1 auto;min-width:0;}
+  .crew-name{font-size:14.5px;font-weight:bold;color:var(--ink);}
+  .crew-title{margin-left:6px;font-size:10px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  .crew-edge{margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;}
+  .edge-pill{font-size:11.5px;font-weight:bold;color:#1c3a4a;background:var(--sun);border:2px solid var(--ink);
+    border-radius:8px;padding:2px 7px;}
+  .crew-empty{padding:16px 14px;border:3px dashed #9fb6c4;border-radius:14px;color:#3f5d6d;
+    font-size:13px;line-height:1.5;background:var(--paper-2);}
   .isle-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:26px;color:var(--ink);}
   .isle-card > p{font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 16px;}
   #islandGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px;}
@@ -269,6 +289,7 @@
     bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(255,224,124,.94);}
   #titleScreen:not(.hidden) ~ #touch,
   #shop:not(.hidden) ~ #touch,
+  #crewScreen:not(.hidden) ~ #touch,
   #deadScreen:not(.hidden) ~ #touch{display:none;}
   @media (max-width:520px){
     #hud{padding:max(10px, env(safe-area-inset-top)) max(11px, env(safe-area-inset-right)) 10px max(11px, env(safe-area-inset-left));font-size:12px;}
@@ -349,7 +370,7 @@
 <div id="dockPrompt" class="hidden"><span class="kc" id="dockK">Press <b>E</b> to dock at Port Royal</span><span class="tc" id="dockT">Tap to dock at Port Royal</span></div>
 <div id="boardPrompt" class="hidden"><span class="kc">Press <b>F</b> to board her</span><span class="tc">Tap to board her</span></div>
 <div id="islandPrompt" class="hidden"><span class="kc">Island &#183; press <b>G</b> to <span id="islandPromptLabel">send a landing party</span></span><span class="tc">Tap to <span id="islandPromptLabel2">send a landing party</span></span></div>
-<div id="hint" class="hidden">W / S sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click fire &nbsp;·&nbsp; F board &nbsp;·&nbsp; G land &nbsp;·&nbsp; E dock</div>
+<div id="hint" class="hidden">W / S sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click fire &nbsp;·&nbsp; F board &nbsp;·&nbsp; G land &nbsp;·&nbsp; E dock &nbsp;·&nbsp; C crew</div>
 
 <div id="titleScreen" class="overlay">
   <div class="title-card">
@@ -371,6 +392,7 @@
       <span><kbd>E</kbd> dock at port</span>
       <span><kbd>F</kbd> board a ship</span>
       <span><kbd>G</kbd> land on an island</span>
+      <span><kbd>C</kbd> your crew of legends</span>
     </div>
     <div class="keys touch-keys">
       <span><kbd>◀</kbd><kbd>▶</kbd> hold to steer</span>
@@ -432,6 +454,15 @@
     <div id="islandGridWrap" class="hidden"><div id="islandGrid"></div></div>
     <div id="islandMsg">Tap the sand to walk over to the chest</div>
     <button id="islandLeave" class="ghost-btn">Back to the ship</button>
+  </div>
+</div>
+
+<div id="crewScreen" class="overlay hidden">
+  <div class="crew-card">
+    <h2>Your crew</h2>
+    <p id="crewSub">The legends who sail with you</p>
+    <div id="crewList"></div>
+    <button id="crewClose" class="big-btn">Back to the deck</button>
   </div>
 </div>
 
@@ -675,6 +706,7 @@ function syncLegendChips(){
   var ids = save.legends || [];
   if(!ids.length){ if(wrap.classList) wrap.classList.add('hidden'); return; }
   if(wrap.classList) wrap.classList.remove('hidden');
+  wrap.title = 'Your crew \u00b7 tap or press C';
   for(var i=0;i<ids.length;i++){
     var L = legendById(ids[i]);
     if(!L) continue;
@@ -684,6 +716,77 @@ function syncLegendChips(){
     chip.title = L.name + ' \u00b7 ' + L.blurb;
     wrap.appendChild(chip);
   }
+}
+
+// what a legend actually changes, in words a captain can read at a glance
+function edgeWords(fx){
+  var out = [];
+  if(fx.damage) out.push('+' + Math.round(fx.damage*100) + '% cannon damage');
+  if(fx.defense) out.push('+' + Math.round(fx.defense*100) + '% tougher hull');
+  if(fx.speed) out.push('+' + Math.round(fx.speed*100) + '% sail speed');
+  if(fx.reload) out.push('-' + Math.round(fx.reload*100) + '% reload time');
+  if(fx.gold) out.push('+' + Math.round(fx.gold*100) + '% gold');
+  if(fx.magnet) out.push('Loot drawn in from further off');
+  if(fx.board) out.push('Wider, slower boarding band');
+  if(fx.sharks) out.push('Sharks turn away from you');
+  if(fx.discount) out.push(Math.round(fx.discount*100) + '% off everywhere');
+  if(fx.boardGold) out.push('+' + Math.round(fx.boardGold*100) + '% gold from boardings');
+  return out;
+}
+
+function renderCrew(){
+  var host = document.getElementById('crewList');
+  if(!host) return;
+  clearNode(host);
+  var ids = save.legends || [];
+  var sub = document.getElementById('crewSub');
+  if(sub) sub.textContent = ids.length
+    ? (ids.length === 1 ? '1 legend sails with you' : ids.length + ' legends sail with you')
+    : 'Nobody but the crew you shipped with';
+  if(!ids.length){
+    host.appendChild(el('div', 'crew-empty',
+      'No legends aboard yet. Dock at any harbour \u2014 Port Royal, Tortuga, Nassau, Havana, '
+      + 'Saint-Domingue or Cartagena \u2014 and open the Legends tab to sign one on for good.'));
+    return;
+  }
+  for(var i=0;i<LEGENDS.length;i++){
+    var L = LEGENDS[i];
+    if(ids.indexOf(L.id) < 0) continue;
+    var row = el('div', 'crew-row');
+    var face = el('div', 'crew-face');
+    face.style.background = L.hat;
+    face.textContent = initialsOf(L.name);
+    row.appendChild(face);
+    var body = el('div', 'crew-body');
+    var name = el('div', 'crew-name');
+    name.textContent = L.name;
+    name.appendChild(el('span', 'crew-title', L.title));
+    body.appendChild(name);
+    var edges = edgeWords(L.fx);
+    if(edges.length){
+      var wrap = el('div', 'crew-edge');
+      for(var e=0;e<edges.length;e++) wrap.appendChild(el('span', 'edge-pill', edges[e]));
+      body.appendChild(wrap);
+    }
+    row.appendChild(body);
+    host.appendChild(row);
+  }
+}
+
+function openCrew(){
+  if(G.state !== 'playing') return;
+  G.state = 'crew';
+  firing = false;
+  resetTouch();
+  renderCrew();
+  show('crewScreen');
+}
+
+function closeCrew(){
+  hide('crewScreen');
+  G.state = 'playing';
+  firing = false;
+  resetTouch();
 }
 
 function cosSwatch(group){
@@ -1070,9 +1173,14 @@ window.addEventListener('keydown', function(e){
   var k = (e.key || '').toLowerCase();
   keys[k] = true;
   if(k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
+  if(k === 'c' && !e.repeat){
+    if(G.state === 'playing') openCrew();
+    else if(G.state === 'crew') closeCrew();
+  }
   if(k === 'e' || k === 'escape'){
     if(G.state === 'playing' && G.nearPort) openShop(G.nearPortObj);
     else if(G.state === 'docked') closeShop();
+    else if(k === 'escape' && G.state === 'crew') closeCrew();
     else if(k === 'escape' && G.state === 'boarding') fleeBoarding();
     else if(k === 'escape' && G.state === 'island' && landing && !landing.done){
       landing.msg = 'Back to the boats';
@@ -5667,7 +5775,7 @@ function init(){
   var hintEl = document.getElementById('hint');
   if(isTouch){
     document.body.classList.add('touch');
-    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 tap the water to aim \u00b7 SAIL for canvas \u00b7 FIRE to shoot \u00b7 tap prompts to board or land';
+    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 tap the water to aim \u00b7 SAIL for canvas \u00b7 FIRE to shoot \u00b7 tap a crew face for the roster';
   }
   resetTouch();
   bindHold('tLeft','left');
@@ -5753,6 +5861,11 @@ function init(){
     nameInput.addEventListener('keydown', function(e){ if(e.stopPropagation) e.stopPropagation(); });
   }
   syncTitle();
+
+  var crewClose = document.getElementById('crewClose');
+  if(crewClose) crewClose.addEventListener('click', closeCrew);
+  var chips = document.getElementById('legendChips');
+  if(chips) chips.addEventListener('click', function(){ if(G.state === 'playing') openCrew(); });
 
   var againBtn = document.getElementById('againBtn');
   if(againBtn) againBtn.addEventListener('click', function(){
