@@ -38,8 +38,10 @@
   .gold-pill.big{font-size:18px;padding:7px 18px 7px 8px;}
   .coin{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff6c8,#ffcf49 58%,#dd9508);
     border:2px solid var(--ink);display:inline-block;flex:0 0 auto;}
-  #waveLabel{font-family:Georgia,serif;font-weight:bold;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
-    background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:6px 18px;box-shadow:4px 4px 0 rgba(15,34,48,.85);}
+  .hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  #windLabel,#sailLabel{font-family:Georgia,serif;font-weight:bold;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);
+    background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:6px 18px;box-shadow:4px 4px 0 rgba(15,34,48,.85);white-space:nowrap;}
+  #sailLabel{background:var(--paper);}
 
   /* ---------- banner / prompt ---------- */
   #banner{position:absolute;left:50%;top:15%;transform:translate(-50%,-12px) rotate(-2deg);text-align:center;
@@ -169,7 +171,7 @@
     .hull{width:160px;padding:6px 10px 8px;}
     .hull-label{font-size:9.5px;}
     .bar{height:11px;}
-    #waveLabel{font-size:10.5px;padding:5px 12px;letter-spacing:.1em;}
+    #windLabel,#sailLabel{font-size:10px;padding:5px 12px;letter-spacing:.08em;}
     .gold-pill{font-size:12px;padding:3px 11px 3px 4px;}
     .coin{width:15px;height:15px;}
     #tLeft,#tRight{width:70px;height:70px;font-size:23px;}
@@ -207,19 +209,23 @@
     </div>
     <div class="gold-pill"><span class="coin"></span><span id="goldNum">0</span></div>
   </div>
-  <div class="hud-right"><div id="waveLabel">Wave 1</div></div>
+  <div class="hud-right">
+    <div id="windLabel">Wind NE 12 kn</div>
+    <div id="sailLabel">Half sail</div>
+  </div>
 </div>
 
 <div id="banner"><div class="b1"></div><div class="b2"></div></div>
 <div id="dockPrompt" class="hidden"><span class="kc">Press <b>E</b> to dock at Port Royal</span><span class="tc">Tap to dock at Port Royal</span></div>
-<div id="hint" class="hidden">W / S sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click or space to fire &nbsp;·&nbsp; E to dock</div>
+<div id="hint" class="hidden">W / S raise &amp; lower sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click to fire &nbsp;·&nbsp; E to dock</div>
 
 <div id="titleScreen" class="overlay">
   <div class="title-card">
     <h1>Windward</h1>
-    <p class="sub">A pirate's tale of gold, gunpowder, and unreasonably fancy sails.</p>
+    <p class="sub">A pirate's tale of gold, gunpowder, and unreasonably fancy sails.<br>Watch the wind, pick your canvas — the whole Caribbean is yours to roam.</p>
     <div class="keys">
-      <span><kbd>W</kbd><kbd>S</kbd> sail &amp; reverse</span>
+      <span><kbd>W</kbd><kbd>S</kbd> raise &amp; lower sail</span>
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> furled · half · full</span>
       <span><kbd>A</kbd><kbd>D</kbd> steer</span>
       <span><kbd>Click</kbd> or <kbd>Space</kbd> fire</span>
       <span><kbd>E</kbd> dock at port</span>
@@ -258,7 +264,7 @@
 <div id="touch" aria-hidden="true">
   <button type="button" class="tbtn" id="tLeft" aria-label="Steer left">&#9664;</button>
   <button type="button" class="tbtn" id="tRight" aria-label="Steer right">&#9654;</button>
-  <button type="button" class="tbtn" id="tSail" aria-label="Sail forward">SAIL</button>
+  <button type="button" class="tbtn" id="tSail" aria-label="Cycle sail">HALF</button>
   <button type="button" class="tbtn" id="tFire" aria-label="Fire cannons">FIRE</button>
 </div>
 
@@ -416,19 +422,45 @@ function stats(){
 /* ============================================================
    World
    ============================================================ */
-var WORLD = { w:3400, h:3400 };
-var port = { x: WORLD.w/2, y: WORLD.h/2, r: 210 };
+var WORLD = { w:9000, h:9000 };
+var port = { x: WORLD.w/2, y: WORLD.h/2, r: 240 };
 var islands = [];
 
+// Open Caribbean: a scatter of islands to weave between, no lanes and no levels.
 function buildWorld(){
   islands = [];
-  var spots = [
-    [540, 520], [2860, 660], [700, 2760], [2880, 2820],
-    [1720, 520], [560, 1680], [2820, 1700], [1760, 2880]
-  ];
-  for(var i=0;i<spots.length;i++){
-    islands.push({ x:spots[i][0], y:spots[i][1], r: rand(72,132), seed: rand(0,TAU) });
+  var step = 780;
+  for(var gy=1; gy*step < WORLD.h; gy++){
+    for(var gx=1; gx*step < WORLD.w; gx++){
+      if(Math.random() < 0.4) continue;
+      var x = gx*step + rand(-step*0.3, step*0.3);
+      var y = gy*step + rand(-step*0.3, step*0.3);
+      var dp = Math.sqrt((x-port.x)*(x-port.x) + (y-port.y)*(y-port.y));
+      if(dp < port.r + 470) continue;
+      if(x < 300 || y < 300 || x > WORLD.w-300 || y > WORLD.h-300) continue;
+      islands.push({ x:x, y:y, r: rand(78, 172), seed: rand(0,TAU) });
+    }
   }
+}
+
+/* ---------------- wind ---------------- */
+// WIND.dir is the direction the wind blows TOWARD (radians).
+var WIND = { dir: rand(0, TAU), target: rand(0, TAU), strength: 1, targetStrength: 1, timer: 0, name: 'NE' };
+var COMPASS = ['N','NE','E','SE','S','SW','W','NW'];
+function windName(dir){
+  var i = Math.round((((dir % TAU) + TAU) % TAU) / (TAU/8)) % 8;
+  return COMPASS[i];
+}
+function updateWind(dt){
+  WIND.timer -= dt;
+  if(WIND.timer <= 0){
+    WIND.timer = rand(18, 34);
+    WIND.target = WIND.dir + rand(-1.2, 1.2);
+    WIND.targetStrength = rand(0.7, 1.35);
+  }
+  WIND.dir += angDiff(WIND.dir, WIND.target) * Math.min(1, dt*0.3);
+  WIND.strength += (WIND.targetStrength - WIND.strength) * Math.min(1, dt*0.25);
+  WIND.name = windName(WIND.dir);
 }
 
 /* ============================================================
@@ -437,14 +469,35 @@ function buildWorld(){
 var G = {
   state:'title', time:0,
   cam:{ x:0, y:0 }, shake:0,
-  wave:0, cleared:false, nextWaveIn:0,
-  spawnQueue:[], nearPort:false, bannerTimer:null
+  spawnTimer:0, nearPort:false, bannerTimer:null
 };
 
 var player = {
-  x:0, y:0, angle:-Math.PI/2, vx:0, vy:0,
-  hp:100, maxHp:100, reload:0, radius:24, alive:true, hitFlash:0
+  x:0, y:0, angle:Math.PI/2, vx:0, vy:0,
+  hp:100, maxHp:100, reload:0, radius:24, alive:true, hitFlash:0,
+  sail:1, knots:0, lastHit:0
 };
+
+/* ---------------- sail handling ---------------- */
+var SAIL_NAMES = ['Furled', 'Half sail', 'Full sail'];
+var SAIL_SHORT = ['FURLED', 'HALF', 'FULL'];
+
+function setSail(level){
+  var next = clamp(level | 0, 0, 2);
+  if(next === player.sail) return;
+  player.sail = next;
+  updateSailUi();
+  sfx(next > 0 ? 'coin' : 'hit');
+}
+function raiseSail(){ setSail(player.sail + 1); }
+function lowerSail(){ setSail(player.sail - 1); }
+function cycleSail(){ setSail(player.sail >= 2 ? 0 : player.sail + 1); }
+function updateSailUi(){
+  var btn = document.getElementById('tSail');
+  if(btn) btn.textContent = SAIL_SHORT[player.sail];
+  var lab = document.getElementById('sailLabel');
+  if(lab) lab.textContent = SAIL_NAMES[player.sail];
+}
 
 var enemies = [], shots = [], coins = [], parts = [], texts = [];
 
@@ -454,12 +507,14 @@ var ENEMY_TYPES = {
   galleon: { hp:104, accel:240, turn:1.18, radius:34, damage:13, reload:2.3, gold:46, scale:1.24, range:520, sails:'#b9a488', hull:'#31241b' }
 };
 
-function enemyTypeForWave(n){
+function enemyTypeFor(rank){
   var r = Math.random();
-  if(n < 3) return 'sloop';
-  if(n < 5) return r < 0.6 ? 'sloop' : 'frigate';
-  if(n < 8) return r < 0.45 ? 'sloop' : (r < 0.85 ? 'frigate' : 'galleon');
+  if(rank < 2) return r < 0.75 ? 'sloop' : 'frigate';
+  if(rank < 6) return r < 0.5 ? 'sloop' : (r < 0.88 ? 'frigate' : 'galleon');
   return r < 0.3 ? 'sloop' : (r < 0.72 ? 'frigate' : 'galleon');
+}
+function crewRank(){
+  return (save.upgrades.cannons|0) + (save.upgrades.hull|0) + (save.upgrades.sails|0) + (save.upgrades.crew|0);
 }
 
 /* ============================================================
@@ -586,6 +641,11 @@ window.addEventListener('keydown', function(e){
     else if(G.state === 'docked') closeShop();
   }
   if(k === ' ' && G.state === 'playing') firing = true;
+  if(G.state === 'playing' && !e.repeat){
+    if(k === 'w' || k === 'arrowup') raiseSail();
+    if(k === 's' || k === 'arrowdown') lowerSail();
+    if(k === '1' || k === '2' || k === '3') setSail((+k) - 1);
+  }
 });
 window.addEventListener('keyup', function(e){
   var k = (e.key || '').toLowerCase();
@@ -637,8 +697,8 @@ canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 function startRun(){
   var st = stats();
   player.x = port.x;
-  player.y = port.y + port.r + 170;
-  player.angle = -Math.PI/2;
+  player.y = port.y + port.r + 230;
+  player.angle = Math.PI/2;
   player.vx = 0; player.vy = 0;
   player.maxHp = st.maxHp;
   player.hp = st.maxHp;
@@ -647,7 +707,9 @@ function startRun(){
   player.hitFlash = 0;
 
   enemies.length = 0; shots.length = 0; coins.length = 0; parts.length = 0; texts.length = 0;
-  G.wave = 0; G.cleared = false; G.nextWaveIn = 0; G.spawnQueue = []; G.shake = 0;
+  G.spawnTimer = 3; G.shake = 0;
+  player.sail = 1;
+  updateSailUi();
 
   hide('titleScreen'); hide('shop'); hide('deadScreen');
   show('hud'); show('hint');
@@ -655,31 +717,21 @@ function startRun(){
 
   resetTouch();
   G.state = 'playing';
-  startWave(1);
+  spawnEnemy('sloop');
+  spawnEnemy(pick(['sloop','frigate']));
+  G.spawnTimer = 6;
   syncHud();
   try{ canvas.focus(); }catch(e){}
-}
-
-function startWave(n){
-  G.wave = n;
-  G.cleared = false;
-  G.nextWaveIn = 0;
-  G.spawnQueue = [];
-  var count = Math.min(10, 2 + Math.floor((n-1)*0.9));
-  for(var i=0;i<count;i++){
-    G.spawnQueue.push({ t: i*0.55 + rand(0,0.35), type: enemyTypeForWave(n) });
-  }
-  banner('Wave ' + n, count + ' sail on the horizon');
-  syncHud();
 }
 
 function spawnEnemy(type){
   var t = ENEMY_TYPES[type];
   var a = rand(0, TAU);
-  var d = rand(950, 1250);
-  var x = clamp(player.x + Math.cos(a)*d, 120, WORLD.w-120);
-  var y = clamp(player.y + Math.sin(a)*d, 120, WORLD.h-120);
-  var hpScale = 1 + (G.wave-1)*0.09;
+  var d = rand(980, 1500);
+  var x = clamp(player.x + Math.cos(a)*d, 80, WORLD.w-80);
+  var y = clamp(player.y + Math.sin(a)*d, 80, WORLD.h-80);
+  var rank = crewRank();
+  var hpScale = 1 + Math.min(2.2, rank*0.11);
   enemies.push({
     x:x, y:y, angle: rand(0,TAU), vx:0, vy:0,
     type:type, hp: t.hp*hpScale, maxHp: t.hp*hpScale,
@@ -688,32 +740,19 @@ function spawnEnemy(type){
   });
 }
 
-function updateWaves(dt){
-  for(var i=G.spawnQueue.length-1;i>=0;i--){
-    G.spawnQueue[i].t -= dt;
-    if(G.spawnQueue[i].t <= 0){
-      spawnEnemy(G.spawnQueue[i].type);
-      G.spawnQueue.splice(i,1);
-    }
+// No waves, no levels: ships simply roam the Caribbean and cross your path.
+function updateSea(dt){
+  for(var i=enemies.length-1;i>=0;i--){
+    var far = Math.sqrt(dist2(player.x, player.y, enemies[i].x, enemies[i].y));
+    if(far > 2700) enemies.splice(i,1);
   }
-  if(!G.cleared && G.spawnQueue.length === 0 && enemies.length === 0){
-    G.cleared = true;
-    var bonus = 20 + G.wave*12;
-    save.gold += bonus;
-    persist();
-    texts.push({ x:player.x, y:player.y-60, text:'+' + bonus + ' gold', life:1.8, max:1.8, color:'#ffe6a8' });
-    ring(player.x, player.y, '#ffe98a', 130);
-    player.hp = Math.min(player.maxHp, player.hp + 14);
-    banner('Wave ' + G.wave + ' cleared', '+' + bonus + ' doubloons · crew patches the hull');
-    G.nextWaveIn = 3.4;
-    sfx('buy');
-  }
-  if(G.cleared){
-    G.nextWaveIn -= dt;
-    if(G.nextWaveIn <= 0) startWave(G.wave + 1);
+  var want = 2 + Math.min(4, Math.floor(crewRank()/3));
+  G.spawnTimer -= dt;
+  if(enemies.length < want && G.spawnTimer <= 0){
+    spawnEnemy(enemyTypeFor(crewRank()));
+    G.spawnTimer = rand(4, 9);
   }
 }
-
 /* ============================================================
    Update
    ============================================================ */
@@ -723,37 +762,35 @@ function updatePlayer(dt){
   if(player.hp > player.maxHp) player.hp = player.maxHp;
 
   var speed = Math.sqrt(player.vx*player.vx + player.vy*player.vy);
+
+  // ---- helm: the rudder bites harder with water running past it ----
   var turnIn = 0;
   if(keys['a'] || keys['arrowleft'] || touch.left) turnIn -= 1;
   if(keys['d'] || keys['arrowright'] || touch.right) turnIn += 1;
-  var agility = 0.55 + 0.45 * clamp(speed/220, 0, 1);
+  var agility = 0.42 + 0.58 * clamp(speed/95, 0, 1);
   player.angle += turnIn * st.turn * agility * dt;
 
-  var thrustIn = 0;
-  if(keys['w'] || keys['arrowup'] || touch.sail) thrustIn += 1;
-  if(keys['s'] || keys['arrowdown']) thrustIn -= 0.5;
+  // ---- canvas and wind ----
+  var rel = angDiff(player.angle, WIND.dir);
+  var downwind = (Math.cos(rel) + 1) * 0.5;          // 1 = wind astern, 0 = beating into it
+  var drive = 0.3 + 0.7*downwind;
+  var canvas = player.sail === 0 ? 0 : (player.sail === 1 ? 0.58 : 1);
+  var hullSpeed = 214 + (save.upgrades.sails|0)*14;
+  var want = hullSpeed * WIND.strength * drive * canvas;
+  var leeway = (1 - canvas*0.55) * WIND.strength * 16;
+  var tvx = Math.cos(player.angle)*want + Math.cos(WIND.dir)*leeway;
+  var tvy = Math.sin(player.angle)*want + Math.sin(WIND.dir)*leeway;
 
-  player.vx += Math.cos(player.angle) * st.thrust * thrustIn * dt;
-  player.vy += Math.sin(player.angle) * st.thrust * thrustIn * dt;
-
-  var drag = Math.exp(-3.0*dt);
-  player.vx *= drag; player.vy *= drag;
-
-  var maxSpeed = st.thrust/2.9;
-  var sp = Math.sqrt(player.vx*player.vx + player.vy*player.vy);
-  if(sp > maxSpeed){
-    player.vx = player.vx/sp*maxSpeed;
-    player.vy = player.vy/sp*maxSpeed;
-    sp = maxSpeed;
-  }
+  var ease = player.sail === 0 ? 1.3 : (1.1 + canvas*1.5);
+  var k = Math.min(1, dt*ease);
+  player.vx += (tvx - player.vx) * k;
+  player.vy += (tvy - player.vy) * k;
 
   player.x += player.vx*dt;
   player.y += player.vy*dt;
+  player.x = clamp(player.x, 60, WORLD.w-60);
+  player.y = clamp(player.y, 60, WORLD.h-60);
 
-  player.x = clamp(player.x, 40, WORLD.w-40);
-  player.y = clamp(player.y, 40, WORLD.h-40);
-
-  // islands
   for(var i=0;i<islands.length;i++){
     pushOut(player, islands[i].x, islands[i].y, islands[i].r + player.radius*0.55);
   }
@@ -765,8 +802,16 @@ function updatePlayer(dt){
 
   if(player.hitFlash > 0) player.hitFlash -= dt;
 
+  // out of trouble, the crew patches the hull
+  if(G.time - player.lastHit > 9 && player.hp < player.maxHp){
+    player.hp = Math.min(player.maxHp, player.hp + 2.2*dt);
+  }
+
+  speed = Math.sqrt(player.vx*player.vx + player.vy*player.vy);
+  player.knots = speed/22;
+
   // wake
-  if(sp > 45 && Math.random() < dt*28){
+  if(speed > 45 && Math.random() < dt*28*clamp(speed/150, 0.35, 1.7)){
     parts.push({
       x: player.x - Math.cos(player.angle)*26 + rand(-7,7),
       y: player.y - Math.sin(player.angle)*26 + rand(-7,7),
@@ -776,7 +821,6 @@ function updatePlayer(dt){
     });
   }
 }
-
 function pushOut(ent, cx, cy, rad){
   var dx = ent.x-cx, dy = ent.y-cy;
   var d = Math.sqrt(dx*dx + dy*dy);
@@ -898,6 +942,7 @@ function updateShots(dt){
       if(dist2(s.x,s.y,player.x,player.y) < (player.radius+7)*(player.radius+7)){
         player.hp -= s.dmg;
         player.hitFlash = 0.28;
+        player.lastHit = G.time;
         G.shake = Math.min(14, G.shake + 5);
         boom(s.x, s.y, 10, '#ff9a4d');
         ring(s.x, s.y, '#ffc2b0', 40);
@@ -958,12 +1003,11 @@ function sinkPlayer(){
   G.shake = 22;
   sfx('death');
   G.state = 'dead';
-  if(G.wave > save.bestWave){ save.bestWave = G.wave; }
   persist();
   var el = document.getElementById('deadSub');
   if(el){
-    el.innerHTML = 'You went down on <b>wave ' + G.wave + '</b> with <b>' + save.gold +
-      '</b> doubloons in the hold.<br>Your ship, your upgrades and your paintwork are waiting at port.';
+    el.innerHTML = 'The sea took your ship with <b>' + save.gold +
+      '</b> doubloons in the hold.<br>Your gold, your upgrades and your paintwork are waiting at Port Royal.';
   }
   hide('hud'); hide('dockPrompt');
   show('deadScreen');
@@ -1019,7 +1063,7 @@ function dist2(ax,ay,bx,by){ var dx=bx-ax, dy=by-ay; return dx*dx+dy*dy; }
 function updateCamera(dt){
   // free look: ease back behind the ship once you are under way again
   if(!lookDrag){
-    var sailing = !!(keys['w'] || keys['arrowup'] || touch.sail);
+    var sailing = player.sail > 0;
     if(sailing){
       CAM.lookYaw *= Math.exp(-1.6*dt);
       CAM.lookPitch *= Math.exp(-1.6*dt);
@@ -1825,9 +1869,12 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
     strokeLine3D(toW(SHIP_MESH.masts[m][0]), toW(SHIP_MESH.masts[m][1]), INK, 0.045);
   }
 
+  var furled = !!isPlayer && player.sail === 0;
+  var halfSail = !!isPlayer && player.sail === 1;
   var list = [];
   for(var i=0;i<SHIP_MESH.faces.length;i++){
     var f = SHIP_MESH.faces[i];
+    if(f.part === 'sail' && (furled || (halfSail && f.pts[0][0] > 0))) continue;
     var wp = [];
     var cx = 0, cy = 0, cz = 0;
     for(var j=0;j<f.pts.length;j++){
@@ -2155,11 +2202,12 @@ function render(){
    Frame loop
    ============================================================ */
 function update(dt){
+  updateWind(dt);
   updatePlayer(dt);
   updateEnemies(dt);
   updateShots(dt);
   updateCoins(dt);
-  updateWaves(dt);
+  updateSea(dt);
 
   var apNow = aimPoint();
   mouse.wx = apNow.x;
@@ -2192,7 +2240,7 @@ function frame(t){
 /* ============================================================
    HUD & UI
    ============================================================ */
-var hudCache = { hp:null, gold:null, wave:null };
+var hudCache = { hp:null, gold:null, wind:null, sail:null };
 function syncHud(){
   var ratio = player.maxHp > 0 ? clamp(player.hp/player.maxHp, 0, 1) : 0;
   var pct = Math.round(ratio*100) + '%';
@@ -2210,11 +2258,17 @@ function syncHud(){
     var gn = document.getElementById('goldNum');
     if(gn) gn.textContent = save.gold;
   }
-  var wl = 'Wave ' + Math.max(1, G.wave);
-  if(hudCache.wave !== wl){
-    hudCache.wave = wl;
-    var w = document.getElementById('waveLabel');
+  var wl = 'Wind ' + WIND.name + ' ' + Math.max(1, Math.round(WIND.strength*13)) + ' kn';
+  if(hudCache.wind !== wl){
+    hudCache.wind = wl;
+    var w = document.getElementById('windLabel');
     if(w) w.textContent = wl;
+  }
+  var sl = SAIL_NAMES[player.sail] + ' · ' + Math.round(player.knots) + ' kn';
+  if(hudCache.sail !== sl){
+    hudCache.sail = sl;
+    var s = document.getElementById('sailLabel');
+    if(s) s.textContent = sl;
   }
 }
 
@@ -2482,16 +2536,23 @@ function init(){
   loadSave();
   buildWorld();
 
+  var hintEl = document.getElementById('hint');
   if(isTouch){
     document.body.classList.add('touch');
-    var hintEl = document.getElementById('hint');
-    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 SAIL to move \u00b7 FIRE to shoot';
+    if(hintEl) hintEl.textContent = 'Hold \u25c0 \u25b6 to steer \u00b7 tap SAIL for half or full canvas \u00b7 FIRE to shoot';
   }
   resetTouch();
   bindHold('tLeft','left');
   bindHold('tRight','right');
-  bindHold('tSail','sail');
   bindHold('tFire','fire');
+  var sailBtn = document.getElementById('tSail');
+  if(sailBtn){
+    sailBtn.addEventListener('pointerdown', function(e){
+      if(e && e.preventDefault) e.preventDefault();
+      cycleSail();
+    });
+    sailBtn.addEventListener('contextmenu', function(e){ if(e.preventDefault) e.preventDefault(); });
+  }
 
   var dockTap = document.getElementById('dockPrompt');
   if(dockTap) dockTap.addEventListener('click', function(){
@@ -2503,8 +2564,11 @@ function init(){
   player.maxHp = st.maxHp;
   player.hp = st.maxHp;
   player.x = port.x;
-  player.y = port.y + port.r + 170;
-  player.angle = -Math.PI/2;
+  player.y = port.y + port.r + 230;
+  player.angle = Math.PI/2;
+  player.sail = 1;
+  updateWind(0.01);
+  updateSailUi();
   G.cam.x = clamp(player.x - W/2, 0, Math.max(0, WORLD.w - W));
   G.cam.y = clamp(player.y - H/2, 0, Math.max(0, WORLD.h - H));
 
