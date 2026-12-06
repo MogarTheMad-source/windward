@@ -1828,12 +1828,12 @@ function crewWorld(ship, c, scale){
 
 function flingDude(x, z, colour, scale){
   fliers.push({
-    x:x, z:z, h: 12*scale + rand(0, 5),
-    vx: Math.cos(rand(0,TAU))*rand(24, 82),
-    vz: Math.sin(rand(0,TAU))*rand(24, 82),
-    vh: rand(85, 145),
-    rot: rand(0, TAU), spin: rand(-10, 10),
-    life: 2.6, max: 2.6,
+    x:x, z:z, h: 16*scale + rand(0, 6),
+    vx: Math.cos(rand(0,TAU))*rand(80, 200),
+    vz: Math.sin(rand(0,TAU))*rand(80, 200),
+    vh: rand(170, 245),
+    rot: rand(0, TAU), spin: rand(-14, 14),
+    life: 3.4, max: 3.4,
     colour: colour || '#e2564a', scale: scale || 1
   });
   boom(x, z, 3, '#ffe2b0');
@@ -1886,7 +1886,7 @@ function updateFliers(dt){
     f.h += f.vh*dt;
     f.vh -= 300*dt;
     f.rot += f.spin*dt;
-    f.vx *= Math.exp(-0.7*dt); f.vz *= Math.exp(-0.7*dt);
+    f.vx *= Math.exp(-0.45*dt); f.vz *= Math.exp(-0.45*dt);
     if(f.h <= 0 || f.life <= 0){
       if(f.h <= 0) splash(f.x, f.z);
       fliers.splice(i,1);
@@ -1895,7 +1895,7 @@ function updateFliers(dt){
 }
 
 function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
-  var h = 7.4*unitPx;
+  var h = 11.2*unitPx;
   if(h < 3.2) return;
   var w = h*0.44;
   ctx.save();
