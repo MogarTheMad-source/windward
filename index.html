@@ -88,6 +88,17 @@
     border:3px solid var(--ink);border-radius:10px;padding:8px 12px;width:min(190px, 44vw);
     box-shadow:inset 0 0 0 2px rgba(15,34,48,.06);outline:none;text-align:center;}
   .name-row input:focus{background:#fffaf0;box-shadow:0 0 0 4px rgba(255,212,71,.45);}
+  .ship-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--paper-2);
+    border:3px solid var(--ink);border-radius:14px;padding:10px 12px;margin:0 0 18px;
+    box-shadow:4px 4px 0 rgba(15,34,48,.18);text-align:left;}
+  .sp-cell{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .sp-label{font-size:8.5px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  .sp-value{font-size:14.5px;font-weight:bold;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:430px){
+    .ship-panel{padding:9px 10px;gap:6px;}
+    .sp-label{font-size:7.5px;letter-spacing:.08em;}
+    .sp-value{font-size:12.5px;}
+  }
   .keys.touch-keys{display:none;}
   body.touch .keys:not(.touch-keys){display:none;}
   body.touch .keys.touch-keys{display:grid;}
@@ -338,6 +349,11 @@
     <label class="name-row">Ship's name
       <input id="shipName" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Windward" />
     </label>
+    <div class="ship-panel">
+      <div class="sp-cell"><span class="sp-label">Your ship</span><span class="sp-value" id="spName">Windward</span></div>
+      <div class="sp-cell"><span class="sp-label">Krakens beaten</span><span class="sp-value" id="spWins">0</span></div>
+      <div class="sp-cell"><span class="sp-label">Next kraken</span><span class="sp-value" id="spNext">Level 1</span></div>
+    </div>
     <div class="keys">
       <span><kbd>W</kbd><kbd>S</kbd> raise &amp; lower sail</span>
       <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> furled · half · full</span>
@@ -5101,13 +5117,19 @@ function syncTitle(){
   if(btn) btn.textContent = hasProgress() ? 'Continue voyage' : 'Set sail';
   var ng = document.getElementById('newGameBtn');
   if(ng) ng.textContent = newGameArmed ? 'Tap again to erase progress' : 'New game';
+  var spName = document.getElementById('spName');
+  if(spName) spName.textContent = shipName();
+  var spWins = document.getElementById('spWins');
+  if(spWins) spWins.textContent = (save.krakenWins|0);
+  var spNext = document.getElementById('spNext');
+  if(spNext) spNext.textContent = 'Level ' + (1 + (save.krakenWins|0));
   var st = document.getElementById('titleStats');
   if(st){
     var bits = [];
-    if((save.krakenWins|0) > 0) bits.push('Kraken beaten ' + save.krakenWins + '\u00d7');
+    if(save.gold > 0) bits.push(save.gold + ' gold');
     if(crewRank() > 0) bits.push('ship rank ' + crewRank());
     st.textContent = bits.length
-      ? bits.join(' \u00b7 ') + ' \u2014 every kraken comes back stronger'
+      ? bits.join(' \u00b7 ') + ' \u00b7 saved on this device'
       : 'Gold, upgrades and paintwork are saved on this device.';
   }
 }
@@ -5208,8 +5230,7 @@ function init(){
       var v = (nameInput.value || '').replace(/[<>&]/g, '').trim().slice(0, 18);
       save.name = v || 'Windward';
       persist();
-      var shopNm = document.getElementById('shopShipName');
-      if(shopNm) shopNm.textContent = shipName();
+      syncTitle();
     });
     nameInput.addEventListener('keydown', function(e){ if(e.stopPropagation) e.stopPropagation(); });
   }
