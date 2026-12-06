@@ -145,6 +145,9 @@
   .pip{width:11px;height:11px;border-radius:3px;background:#d7e6ef;border:2px solid var(--ink);}
   .pip.on{background:linear-gradient(180deg,#ffe486,#f0a92a);}
   .up-blurb{font-size:12.5px;color:#4a6675;margin-top:4px;line-height:1.45;font-weight:bold;}
+  .legend-face{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;
+    justify-content:center;font-weight:bold;font-size:15px;color:#fff6e0;flex:0 0 auto;box-shadow:3px 3px 0 rgba(15,34,48,.25);}
+  .legend-tag{margin-left:8px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:bold;}
   .buy-btn{font-family:inherit;font-weight:bold;font-size:13px;cursor:pointer;min-width:86px;padding:10px 12px;border-radius:11px;
     background:linear-gradient(180deg,#ffe486,#ffcb33);color:var(--ink);border:3px solid var(--ink);
     box-shadow:3px 3px 0 rgba(15,34,48,.85);transition:transform .08s,box-shadow .08s;}
@@ -287,6 +290,8 @@
   }
 
   @media (max-width:560px){
+    .shop-head h2{font-size:22px;}
+    .shop-head p{font-size:10px;letter-spacing:.05em;line-height:1.35;}
     .tabs{gap:6px;padding:0 14px;}
     .tab{font-size:12px;padding:8px 10px;letter-spacing:.02em;}
     .up-row{padding:10px 12px;gap:10px;flex-wrap:wrap;}
@@ -337,7 +342,7 @@
 </div>
 
 <div id="banner"><div class="b1"></div><div class="b2"></div></div>
-<div id="dockPrompt" class="hidden"><span class="kc">Press <b>E</b> to dock at Port Royal</span><span class="tc">Tap to dock at Port Royal</span></div>
+<div id="dockPrompt" class="hidden"><span class="kc" id="dockK">Press <b>E</b> to dock at Port Royal</span><span class="tc" id="dockT">Tap to dock at Port Royal</span></div>
 <div id="boardPrompt" class="hidden"><span class="kc">Press <b>F</b> to board her</span><span class="tc">Tap to board her</span></div>
 <div id="islandPrompt" class="hidden"><span class="kc">Island &#183; press <b>G</b> to <span id="islandPromptLabel">send a landing party</span></span><span class="tc">Tap to <span id="islandPromptLabel2">send a landing party</span></span></div>
 <div id="hint" class="hidden">W / S sail &nbsp;·&nbsp; A / D steer &nbsp;·&nbsp; click fire &nbsp;·&nbsp; F board &nbsp;·&nbsp; G land &nbsp;·&nbsp; E dock</div>
@@ -380,13 +385,14 @@
 <div id="shop" class="overlay hidden">
   <div class="shop-card">
     <div class="shop-head">
-      <div><h2>Shipyard</h2><p><span id="shopShipName">Windward</span> · Port Royal</p></div>
+      <div><h2 id="shopTitle">Shipyard · Port Royal</h2><p><span id="shopShipName">Windward</span> · <span id="shopPortBlurb">fair prices and a full shipyard</span></p></div>
       <div class="gold-pill big"><span class="coin"></span><span id="shopGold">0</span></div>
     </div>
     <div class="tabs">
       <button class="tab active" data-tab="upgrades" id="tabUpgrades">Upgrades</button>
       <button class="tab" data-tab="cosmetics" id="tabCosmetics">Cosmetics</button>
       <button class="tab" data-tab="fleet" id="tabFleet">Fleet</button>
+      <button class="tab" data-tab="legends" id="tabLegends">Legends</button>
     </div>
     <div id="shopBody" class="shop-body"></div>
     <div class="shop-foot">
@@ -503,8 +509,10 @@ function defaultSave(){
   return {
     gold: 0,
     upgrades: { cannons:0, hull:0, sails:0, crew:0 },
-    cosmetics: { sails:'crimson', flag:'skull', hull:'oak', trim:'brass' },
-    unlocked: { sails:['crimson'], flag:['skull'], hull:['oak'], trim:['brass'] },
+    cosmetics: { sails:'crimson', flag:'skull', hull:'oak', trim:'brass', figurehead:'none', lantern:'amber' },
+    unlocked: { sails:['crimson'], flag:['skull'], hull:['oak'], trim:['brass'],
+      figurehead:['none'], lantern:['amber'] },
+    legends: [],
     bestWave: 0,
     name: 'Windward',
     krakenWins: 0
@@ -524,10 +532,11 @@ function loadSave(){
       unlocked: Object.assign(d.unlocked, p.unlocked || {}),
       bestWave: p.bestWave || 0,
       name: (typeof p.name === 'string' && p.name.trim()) ? p.name.trim().slice(0, 18) : 'Windward',
-      krakenWins: Math.max(0, (p.krakenWins|0) || 0)
+      krakenWins: Math.max(0, (p.krakenWins|0) || 0),
+      legends: (Array.isArray(p.legends) ? p.legends : []).filter(function(id){ return !!legendById(id); })
     };
     ['cannons','hull','sails','crew'].forEach(function(k){
-      save.upgrades[k] = clamp(save.upgrades[k]|0, 0, 5);
+      save.upgrades[k] = clamp(save.upgrades[k]|0, 0, 8);
     });
   }catch(e){ save = defaultSave(); }
 }
@@ -574,8 +583,69 @@ var COSMETICS = {
     { id:'silver',   name:'Silver',   price:70, swatch:'#c9d2d8' },
     { id:'obsidian', name:'Obsidian', price:90, swatch:'#2b2f38' },
     { id:'copper',   name:'Copper',   price:90, swatch:'#b06a3c' }
+  ]},
+  figurehead: { label:'Figurehead', items:[
+    { id:'none',    name:'Plain Stem',  price:0,   swatch:'#c9b79b' },
+    { id:'skull',   name:'Skull',       price:110, swatch:'#e2d6ba' },
+    { id:'dragon',  name:'Sea Dragon',  price:120, swatch:'#2f8f5b' },
+    { id:'mermaid', name:'Mermaid',     price:140, swatch:'#e8b04a' },
+    { id:'kraken',  name:'Kraken',      price:180, swatch:'#7d4a9c' }
+  ]},
+  lantern: { label:'Lanterns', items:[
+    { id:'amber',    name:'Amber',      price:0,   swatch:'#ffd88a' },
+    { id:'emerald',  name:'Emerald',    price:60,  swatch:'#6fe0a0' },
+    { id:'sapphire', name:'Sapphire',   price:60,  swatch:'#7fc0ff' },
+    { id:'crimson',  name:'Crimson',    price:80,  swatch:'#ff7a6a' },
+    { id:'spirit',   name:'Ghost Fire', price:150, swatch:'#cfa8ff' }
   ]}
 };
+
+/* ============================================================
+   Legendary pirates and the edge they bring aboard
+   ============================================================ */
+var LEGENDS = [
+  { id:'morgan', name:'Henry Morgan', title:'the Buccaneer', price:850, port:'royal',
+    hat:'#3b5fa8', fx:{ magnet:260 },
+    blurb:'Loot is drawn in from twice as far \u2014 no doubloon left behind.' },
+  { id:'blackbeard', name:'Blackbeard', title:'Edward Teach', price:900, port:'tortuga',
+    hat:'#12161c', fx:{ damage:0.30 },
+    blurb:'+30% cannon damage. The Devil himself fears his broadside.' },
+  { id:'low', name:'Ned Low', title:'the Cruel', price:1000, port:'tortuga',
+    hat:'#22282f', fx:{ damage:0.12, defense:0.14 },
+    blurb:'+12% damage and +14% hull. A hard man to kill.' },
+  { id:'bonny', name:'Anne Bonny', title:'the Red Wake', price:800, port:'nassau',
+    hat:'#8d3c2e', fx:{ reload:0.20 },
+    blurb:'-20% reload. She loads a gun faster than you can blink.' },
+  { id:'vane', name:'Charles Vane', title:'the Powder Monkey', price:900, port:'nassau',
+    hat:'#3a4a2e', fx:{ reload:0.12, gold:0.12 },
+    blurb:'-12% reload and +12% gold. Quick guns, quicker fingers.' },
+  { id:'jack', name:'Calico Jack', title:'the Dandy', price:750, port:'havana',
+    hat:'#c94a3a', fx:{ speed:0.16 },
+    blurb:'+16% sail speed. No navy afloat can catch his heels.' },
+  { id:'read', name:'Mary Read', title:'the Iron Widow', price:950, port:'domingue',
+    hat:'#2f6b57', fx:{ defense:0.28 },
+    blurb:'+28% hull. She has held a deck against worse than you.' },
+  { id:'roberts', name:'Bartholomew Roberts', title:'Black Bart', price:1100, port:'cartagena',
+    hat:'#7d4a9c', fx:{ gold:0.30 },
+    blurb:'+30% gold from every wreck and prize.' }
+];
+
+function legendFx(){
+  var fx = { damage:0, defense:0, speed:0, reload:0, magnet:0, gold:0 };
+  var owned = save.legends || [];
+  for(var i=0;i<LEGENDS.length;i++){
+    if(owned.indexOf(LEGENDS[i].id) < 0) continue;
+    for(var k in LEGENDS[i].fx){
+      if(Object.prototype.hasOwnProperty.call(LEGENDS[i].fx, k)) fx[k] += LEGENDS[i].fx[k];
+    }
+  }
+  return fx;
+}
+
+function legendById(id){
+  for(var i=0;i<LEGENDS.length;i++) if(LEGENDS[i].id === id) return LEGENDS[i];
+  return null;
+}
 
 function cosSwatch(group){
   var g = COSMETICS[group];
@@ -585,13 +655,13 @@ function cosSwatch(group){
 }
 
 function stats(){
-  var u = save.upgrades;
+  var u = save.upgrades, lf = legendFx();
   return {
-    maxHp: 100 + u.hull*22,
-    thrust: 470 + u.sails*55,
+    maxHp: Math.round((100 + u.hull*22) * (1 + lf.defense)),
+    thrust: Math.round((470 + u.sails*55) * (1 + lf.speed)),
     turn: 2.15 + u.sails*0.06,
-    damage: 11 + u.cannons*6,
-    reload: Math.max(0.26, 0.80 - u.crew*0.07),
+    damage: Math.round((11 + u.cannons*6) * (1 + lf.damage)),
+    reload: Math.max(0.20, (0.80 - u.crew*0.07) * (1 - Math.min(0.5, lf.reload))),
     shots: 1 + (u.cannons >= 3 ? 1 : 0)
   };
 }
@@ -600,7 +670,34 @@ function stats(){
    World
    ============================================================ */
 var WORLD = { w:13000, h:13000 };
-var port = { x: WORLD.w/2, y: WORLD.h/2, r: 240 };
+// six harbours, each with its own trade, its own prices and its own look
+var PORTS = [
+  { key:'royal', name:'Port Royal', x: WORLD.w/2, y: WORLD.h/2, r: 240, style:'royal',
+    tint:'#ffd447', price:1.0, blurb:'The King\u2019s own harbour \u2014 fair prices and a full shipyard.' },
+  { key:'tortuga', name:'Tortuga', x: 3900, y: 2150, r: 182, style:'pirate',
+    tint:'#ff6f5e', price:0.85, blurb:'A pirate haven: cheap iron, no questions asked.' },
+  { key:'nassau', name:'Nassau', x: 8250, y: 1650, r: 176, style:'haven',
+    tint:'#6fe0b0', price:0.9, blurb:'Wreckers and rogues \u2014 paintwork and trim go cheap here.' },
+  { key:'havana', name:'Havana', x: 1150, y: 3900, r: 186, style:'spanish',
+    tint:'#ffb04a', price:1.1, blurb:'Spanish gold, Spanish prices \u2014 and the best oak afloat.' },
+  { key:'domingue', name:'Saint-Domingue', x: 9950, y: 4150, r: 182, style:'french',
+    tint:'#cfa8ff', price:1.05, blurb:'French yards and fine canvas, off the Hispaniola coast.' },
+  { key:'cartagena', name:'Cartagena', x: 2350, y: 11250, r: 190, style:'spanish',
+    tint:'#9fd0ff', price:1.15, blurb:'The treasure port of the Main \u2014 dear, rich and heavily gunned.' }
+];
+var port = PORTS[0];
+
+function pushOutPorts(e, extra){
+  for(var i=0;i<PORTS.length;i++) pushOut(e, PORTS[i].x, PORTS[i].y, PORTS[i].r + extra);
+}
+function nearestPort(x, y){
+  var best = PORTS[0], bd = Infinity;
+  for(var i=0;i<PORTS.length;i++){
+    var d = Math.hypot(x - PORTS[i].x, y - PORTS[i].y);
+    if(d < bd){ bd = d; best = PORTS[i]; }
+  }
+  return best;
+}
 var islands = [];
 
 // The Caribbean, laid out like a chart: Cuba and the Greater Antilles across the
@@ -620,7 +717,9 @@ function buildWorld(){
   function addIsle(x, y, r, pad, name){
     pad = pad == null ? 130 : pad;
     if(x < 240 || y < 240 || x > WORLD.w-240 || y > WORLD.h-240) return false;
-    if(Math.hypot(x-port.x, y-port.y) < port.r + 520) return false;
+    for(var pi=0; pi<PORTS.length; pi++){
+      if(Math.hypot(x-PORTS[pi].x, y-PORTS[pi].y) < PORTS[pi].r + 520) return false;
+    }
     for(var i=0;i<islands.length;i++){
       var o = islands[i];
       if(Math.hypot(x-o.x, y-o.y) < o.r + r + pad) return false;
@@ -702,7 +801,11 @@ function buildWorld(){
   var guard = 0;
   while(islands.length < ISLE_COUNT && guard++ < 8000){
     var x = rand(500, WORLD.w-500), y = rand(500, WORLD.h-500);
-    if(Math.hypot(x-port.x, y-port.y) < port.r + 900) continue;
+    var clear = true;
+    for(var pj=0; pj<PORTS.length; pj++){
+      if(Math.hypot(x-PORTS[pj].x, y-PORTS[pj].y) < PORTS[pj].r + 900) clear = false;
+    }
+    if(!clear) continue;
     addIsle(x, y, rand(44, 94), 190);
   }
 }
@@ -929,7 +1032,7 @@ window.addEventListener('keydown', function(e){
   keys[k] = true;
   if(k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
   if(k === 'e' || k === 'escape'){
-    if(G.state === 'playing' && G.nearPort) openShop();
+    if(G.state === 'playing' && G.nearPort) openShop(G.nearPortObj);
     else if(G.state === 'docked') closeShop();
     else if(k === 'escape' && G.state === 'boarding') fleeBoarding();
     else if(k === 'escape' && G.state === 'island' && landing && !landing.done){
@@ -1124,7 +1227,7 @@ function updatePlayer(dt){
   for(var i=0;i<islands.length;i++){
     pushOut(player, islands[i].x, islands[i].y, islands[i].r + player.radius*0.55);
   }
-  pushOut(player, port.x, port.y, port.r + player.radius*0.55);
+  pushOutPorts(player, player.radius*0.55);
 
   // reload + firing
   if(player.reload > 0) player.reload -= dt;
@@ -1285,7 +1388,7 @@ function updateEnemies(dt){
     e.x = clamp(e.x, 30, WORLD.w-30);
     e.y = clamp(e.y, 30, WORLD.h-30);
     for(var k=0;k<islands.length;k++) pushOut(e, islands[k].x, islands[k].y, islands[k].r + e.radius*0.5);
-    pushOut(e, port.x, port.y, port.r + e.radius*0.5);
+    pushOutPorts(e, e.radius*0.5);
     pushOut(e, player.x, player.y, player.radius + e.radius*0.9);
 
     if(e.hitFlash > 0) e.hitFlash -= dt;
@@ -1420,12 +1523,14 @@ function onTakedown(){
 }
 
 function updateCoins(dt){
+  var lf = legendFx();
+  var pullR = 260 + lf.magnet;
   for(var i=coins.length-1;i>=0;i--){
     var c = coins[i];
     c.t += dt;
     var dx = player.x-c.x, dy = player.y-c.y;
     var d = Math.sqrt(dx*dx+dy*dy) || 1;
-    if(d < 260 && player.alive){
+    if(d < pullR && player.alive){
       var pull = 1500/(d+90);
       c.vx += (dx/d)*pull*dt*60*0.02;
       c.vy += (dy/d)*pull*dt*60*0.02;
@@ -1435,8 +1540,9 @@ function updateCoins(dt){
     c.x += c.vx*dt; c.y += c.vy*dt;
     if(d < 30 || c.t > 14){
       if(d < 60 && player.alive){
-        save.gold += c.value;
-        texts.push({ x:c.x, y:c.y, text:'+' + c.value, life:0.9, max:0.9, color:'#ffe6a8' });
+        var gain = Math.round(c.value * (1 + lf.gold));
+        save.gold += gain;
+        texts.push({ x:c.x, y:c.y, text:'+' + gain, life:0.9, max:0.9, color:'#ffe6a8' });
         sfx('coin');
       }
       coins.splice(i,1);
@@ -2057,6 +2163,7 @@ function drawPoly3D(pts, fill, ink, lw, depth){
   for(var i=0;i<pts.length;i++){
     var p = project(pts[i][0], pts[i][1], pts[i][2]);
     if(!p) return;
+    if(p.d < 45 || Math.abs(p.x) > 9000 || Math.abs(p.y) > 9000) return;   // right on the lens: never smear a face across the screen
     scr.push(p);
     if(p.d < minD) minD = p.d;
   }
@@ -2272,8 +2379,17 @@ function pushRoof(list, cx, cz, hw, hd, y, hgt, col){
   }
 }
 
-function drawPort3D(){
-  var p = port;
+var PORT_STYLES = {
+  royal:   { wall:'#f4e5c0', roof:'#8d3c2e', flag:'#e2564a', light:'#ffe98a', tower:'light' },
+  pirate:  { wall:'#d8c7a4', roof:'#4a3324', flag:'#14181e', light:'#ffb04a', tower:'gibbet' },
+  haven:   { wall:'#e9ddc1', roof:'#2f6b57', flag:'#2f8f5b', light:'#bfe8c0', tower:'mill' },
+  spanish: { wall:'#f7e7c1', roof:'#b93b33', flag:'#c93a2e', light:'#ffd88a', tower:'church' },
+  french:  { wall:'#fdf0d5', roof:'#3b5fa8', flag:'#3b7dd8', light:'#cfe0ff', tower:'light' }
+};
+
+function drawPort3D(p){
+  p = p || port;
+  var sty = PORT_STYLES[p.style] || PORT_STYLES.royal;
   var shape = islandShapeOf(p, '_port', p.r, 1.7, 0.055, 22);
   var topY = 14;
 
@@ -2315,28 +2431,58 @@ function drawPort3D(){
   pushBox(list, p.x - p.r*0.34, p.y + p.r*0.66, 12, p.r*0.34, 4, 9, '#a2713f', '#8a5c31');
   pushBox(list, p.x + p.r*0.22, p.y + p.r*0.66, 10, p.r*0.3, 4, 9, '#a2713f', '#8a5c31');
 
-  // town
+  // town: every harbour builds its own way
   var huts = [
-    [-72, -26, 24, 18, 26, '#fff3d4', '#e2564a'],
-    [-8, -58, 28, 22, 34, '#fff8e6', '#d9483c'],
-    [64, -18, 21, 17, 24, '#fdeecb', '#cf433a'],
-    [98, 36, 16, 14, 20, '#fbe7c2', '#b93b33']
+    [-72, -26, 24, 18, 26],
+    [-8, -58, 28, 22, 34],
+    [64, -18, 21, 17, 24],
+    [98, 36, 16, 14, 20]
   ];
+  if(p.style === 'pirate' || p.style === 'haven'){
+    huts.push([-58, 34, 19, 15, 22]);
+    huts.push([30, 46, 17, 13, 19]);
+  }
+  if(p.style === 'spanish') huts.push([16, 58, 26, 20, 30]);
+  if(p.style === 'french') huts.push([-96, 22, 18, 15, 28]);
   for(var h2=0;h2<huts.length;h2++){
     var hh = huts[h2];
-    var hx = p.x + hh[0], hz = p.y + hh[1];
+    var hx = p.x + hh[0]*p.r/200, hz = p.y + hh[1]*p.r/200;
     var baseY = topY + 2;
-    pushBox(list, hx, hz, hh[2], hh[3], baseY, baseY + hh[4], '#f3e3bd', hh[5]);
-    pushRoof(list, hx, hz, hh[2] + 5, hh[3] + 5, baseY + hh[4], 16, '#8d3c2e');
+    pushBox(list, hx, hz, hh[2], hh[3], baseY, baseY + hh[4], sty.wall, sty.wall);
+    pushRoof(list, hx, hz, hh[2] + 5, hh[3] + 5, baseY + hh[4], 16, sty.roof);
   }
 
-  // lighthouse
-  var lx = p.x + 118, lz = p.y - 84, lBase = topY + 2;
-  pushBox(list, lx, lz, 10, 10, lBase, lBase + 20, '#fffdf5', '#fffdf5');
-  pushBox(list, lx, lz, 10, 10, lBase + 20, lBase + 26, '#e2564a', '#e2564a');
-  pushBox(list, lx, lz, 10, 10, lBase + 26, lBase + 42, '#fffdf5', '#fffdf5');
-  pushBox(list, lx, lz, 10, 10, lBase + 42, lBase + 49, '#e2564a', '#e2564a');
-  pushRoof(list, lx, lz, 12, 12, lBase + 49, 10, '#b93b33');
+  // a wall and a gate for the Spanish and the King's ports
+  if(p.style === 'spanish' || p.style === 'royal'){
+    pushBox(list, p.x, p.y - p.r*0.44, p.r*0.5, 7, topY + 2, topY + 15, '#e6d3ac', '#cdb98f');
+    pushBox(list, p.x - p.r*0.2, p.y + p.r*0.06, 7, p.r*0.24, topY + 2, topY + 13, '#e6d3ac', '#cdb98f');
+    pushBox(list, p.x + p.r*0.28, p.y + p.r*0.06, 7, p.r*0.24, topY + 2, topY + 13, '#e6d3ac', '#cdb98f');
+  }
+
+  // something tall to steer by
+  var lx = p.x + p.r*0.52, lz = p.y - p.r*0.36, lBase = topY + 2;
+  if(sty.tower === 'gibbet'){
+    // a black gallows tower, skull flags snapping in the wind
+    pushBox(list, lx, lz, 9, 9, lBase, lBase + 34, '#2b2320', '#221b18');
+    pushBox(list, lx, lz, 16, 4, lBase + 34, lBase + 38, '#2b2320', '#221b18');
+    pushRoof(list, lx, lz, 11, 11, lBase + 38, 9, '#1a1512');
+  } else if(sty.tower === 'mill'){
+    // a windmill, sails turning in the trades
+    pushBox(list, lx, lz, 12, 12, lBase, lBase + 28, '#efe2c4', '#e2d3b2');
+    pushRoof(list, lx, lz, 14, 14, lBase + 28, 12, sty.roof);
+  } else if(sty.tower === 'church'){
+    // a squat church with a bell tower
+    pushBox(list, lx, lz, 15, 13, lBase, lBase + 20, '#f9ecd0', '#eeddb9');
+    pushRoof(list, lx, lz, 17, 15, lBase + 20, 13, sty.roof);
+    pushBox(list, lx, lz, 7, 7, lBase + 20, lBase + 40, '#f9ecd0', '#eeddb9');
+    pushRoof(list, lx, lz, 9, 9, lBase + 40, 12, '#8d3c2e');
+  } else {
+    pushBox(list, lx, lz, 10, 10, lBase, lBase + 20, '#fffdf5', '#fffdf5');
+    pushBox(list, lx, lz, 10, 10, lBase + 20, lBase + 26, sty.flag, sty.flag);
+    pushBox(list, lx, lz, 10, 10, lBase + 26, lBase + 42, '#fffdf5', '#fffdf5');
+    pushBox(list, lx, lz, 10, 10, lBase + 42, lBase + 49, sty.flag, sty.flag);
+    pushRoof(list, lx, lz, 12, 12, lBase + 49, 10, sty.roof);
+  }
 
   list.sort(function(q1,q2){ return q2.d - q1.d; });
   for(var q=0;q<list.length;q++){
@@ -2344,8 +2490,9 @@ function drawPort3D(){
     drawPoly3D(list[q].pts, shade(list[q].col, br > 0.18 ? 0.08 : (br > -0.1 ? 0 : -0.22)), INK, 1.8);
   }
 
-  // lighthouse lamp + sweeping light
-  var lamp = project(lx, lBase + 45, lz);
+  // the light on top, and the flags along the quay
+  var lampUp = sty.tower === 'mill' ? 30 : (sty.tower === 'church' ? 52 : (sty.tower === 'gibbet' ? 38 : 45));
+  var lamp = project(lx, lBase + lampUp, lz);
   if(lamp){
     var pulse = 0.5 + Math.sin(G.time*1.6)*0.18;
     var glow = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 100);
@@ -2354,8 +2501,14 @@ function drawPort3D(){
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(lamp.x, lamp.y, 100, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(lamp.x, lamp.y, Math.max(2, 6*lamp.s), 0, TAU);
-    ctx.fillStyle = '#ffe98a'; ctx.fill();
+    ctx.fillStyle = sty.light; ctx.fill();
     ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  for(var fp2=0; fp2<3; fp2++){
+    var fx = p.x + (fp2-1)*p.r*0.34, fz = p.y + p.r*0.5;
+    strokeLine3D([fx, topY + 3, fz], [fx, topY + 34, fz], '#6b4a2c', 0.09);
+    var fw = Math.sin(G.time*2.4 + fp2)*3;
+    drawPoly3D([[fx, topY + 34, fz], [fx + 15 + fw, topY + 29, fz], [fx, topY + 24, fz]], sty.flag, INK, 1.2);
   }
 
   for(var pk=0;pk<6;pk++){
@@ -2363,22 +2516,23 @@ function drawPort3D(){
     drawPalm(p.x + Math.cos(pa)*p.r*0.56, topY + 2, p.y + Math.sin(pa)*p.r*0.56, 1);
   }
 
-  if(G.nearPort && G.state === 'playing'){
+  if(G.nearPortObj === p && G.state === 'playing'){
     waterRing(p.x, p.y, p.r + 96, 1.4,
       'rgba(255,255,255,' + (0.55 + Math.sin(G.time*4)*0.2).toFixed(2) + ')', 4, [16, 14]);
   }
 
-  // the home port, named from a mile off
+  // every harbour is named from a mile off
   var pp = project(p.x, 30, p.y);
   if(pp && pp.s > 0.42 && pp.x > -180 && pp.x < W+180 && pp.y > CAM.horizon && pp.y < H+40){
     ctx.save();
     ctx.globalAlpha = 0.95;
-    ctx.font = 'bold ' + clamp(16*pp.s, 12, 20).toFixed(1) + 'px Georgia, serif';
+    ctx.font = 'bold ' + clamp(15*pp.s, 11, 20).toFixed(1) + 'px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3.8; ctx.strokeStyle = 'rgba(9,32,46,0.9)';
-    ctx.strokeText('PORT ROYAL', pp.x, pp.y);
-    ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PORT ROYAL', pp.x, pp.y);
+    var nm2 = p.name.toUpperCase();
+    ctx.strokeText(nm2, pp.x, pp.y);
+    ctx.fillStyle = p.tint;
+    ctx.fillText(nm2, pp.x, pp.y);
     ctx.restore();
   }
 }
@@ -2862,6 +3016,61 @@ function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
     var coil = toW([-13, 9.2, 3.5]);
     screenCircle(coil[0], coil[1], coil[2], 1.9*scale, null, 'rgba(232,217,172,0.75)', 1);
   }
+
+  // ---- stern lanterns, lit in whatever colour she flies
+  if(len > 52 && col.lantern){
+    for(var ln=-1; ln<=1; ln+=2){
+      var lw2 = toW([-33, 30, ln*7.5]);
+      var lp = project(lw2[0], lw2[1], lw2[2]);
+      if(!lp) continue;
+      var lr = Math.max(1.1, 1.8*scale*lp.s);
+      var lglow = ctx.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, lr*5);
+      lglow.addColorStop(0, col.lantern);
+      lglow.addColorStop(1, 'rgba(255,240,160,0)');
+      ctx.globalAlpha = 0.3 + Math.sin(G.time*3.1 + ln)*0.06;
+      ctx.fillStyle = lglow;
+      ctx.beginPath(); ctx.arc(lp.x, lp.y, lr*5, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(lp.x, lp.y, lr, 0, TAU);
+      ctx.fillStyle = col.lantern; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+    }
+  }
+
+  // ---- figurehead under the bowsprit
+  if(len > 58 && col.figurehead && col.figurehead !== 'none'){
+    var fhp = toW([39.5, 12.4, 0]);
+    var fpp = project(fhp[0], fhp[1], fhp[2]);
+    if(fpp){
+      var fs2 = clamp(3.4*scale*fpp.s, 1.6, 10);
+      ctx.save();
+      ctx.translate(fpp.x, fpp.y);
+      ctx.lineWidth = Math.max(0.9, fs2*0.22);
+      ctx.strokeStyle = INK;
+      if(col.figurehead === 'skull' || col.figurehead === 'kraken'){
+        drawEmblem(ctx, col.figurehead, fs2, col.headCol || '#e2d6ba');
+      } else if(col.figurehead === 'dragon'){
+        ctx.fillStyle = col.headCol || '#2f8f5b';
+        ctx.beginPath(); ctx.moveTo(-fs2*0.9, fs2*0.5); ctx.lineTo(fs2*0.9, 0); ctx.lineTo(-fs2*0.5, -fs2*0.55); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        for(var sp=-1; sp<=1; sp++){
+          ctx.beginPath(); ctx.moveTo(sp*fs2*0.3, -fs2*0.3); ctx.lineTo(sp*fs2*0.34, -fs2*0.95); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = col.headCol || '#e8b04a';
+        ctx.beginPath(); ctx.ellipse(0, 0, fs2*0.62, fs2*0.9, 0.35, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(fs2*0.4, -fs2*0.5, fs2*0.34, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ---- a long pennant streaming from the mainmast
+  if(len > 70){
+    var pen = Math.sin(G.time*4.4)*3;
+    drawPoly3D([toW([13, 84, 0]), toW([-6 + pen, 81.5, 1.2]), toW([13, 79, 0])], col.sails, INK, 0.7);
+  }
+
 }
 
 function drawShipObject(ship, col, angle, scale, isPlayer, sinkY, tilt, bob){
@@ -3017,7 +3226,11 @@ function drawPlayer3D(){
     sails: cosSwatch('sails'),
     flag: '#12202b',
     trim: cosSwatch('trim'),
-    emblem: save.cosmetics.flag
+    emblem: save.cosmetics.flag,
+    lantern: cosSwatch('lantern'),
+    figurehead: save.cosmetics.figurehead,
+    headCol: cosSwatch('figurehead'),
+    plate: shipName()
   }, player.angle, 1, true, going*going*70,
     going*(player.sinkTilt || 0) + swellPitch(player.x, player.y, player.angle),
     swell(player.x, player.y));
@@ -3518,8 +3731,9 @@ function updateFleet(dt){
       var tx, ty;
       if(f.mode === 'trade'){
         f.slot += dt*0.05;
-        tx = port.x + Math.cos(f.slot)*(port.r + 190);
-        ty = port.y + Math.sin(f.slot)*(port.r + 190);
+        var hp2 = nearestPort(f.x, f.y);
+        tx = hp2.x + Math.cos(f.slot)*(hp2.r + 190);
+        ty = hp2.y + Math.sin(f.slot)*(hp2.r + 190);
       } else {
         f.slot += dt*0.12;
         var back = player.angle + Math.PI + Math.sin(f.slot)*0.45;
@@ -3552,7 +3766,7 @@ function updateFleet(dt){
     f.x = clamp(f.x + f.vx*dt, 40, WORLD.w-40);
     f.y = clamp(f.y + f.vy*dt, 40, WORLD.h-40);
     for(var k=0;k<islands.length;k++) pushOut(f, islands[k].x, islands[k].y, islands[k].r + f.radius*0.5);
-    pushOut(f, port.x, port.y, port.r + f.radius*0.5);
+    pushOutPorts(f, f.radius*0.5);
     pushOut(f, player.x, player.y, player.radius + f.radius*0.9);
 
     // prize guns: once the hostile is abeam, fire into her
@@ -3652,7 +3866,7 @@ function updateKraken(dt){
     kraken.y += dy/d * (kraken.enraged ? 102 : 78) * (kraken.speedMul || 1) * dt;
   }
   for(var ki=0;ki<islands.length;ki++) pushOut(kraken, islands[ki].x, islands[ki].y, islands[ki].r + 80);
-  pushOut(kraken, port.x, port.y, port.r + 80);
+  pushOutPorts(kraken, 80);
 
   for(var i=0;i<kraken.arms.length;i++){
     var arm = kraken.arms[i];
@@ -3897,7 +4111,7 @@ function spawnMegalodon(){
   };
   sharks.push(m);
   for(var k2=0;k2<islands.length;k2++) pushOut(m, islands[k2].x, islands[k2].y, islands[k2].r + 40);
-  pushOut(m, port.x, port.y, port.r + 40);
+  pushOutPorts(m, 40);
   banner('Megalodon!', 'A fin cuts the water — ' + m.name + ' is hunting you');
   sfx('hit');
 }
@@ -3960,7 +4174,7 @@ function updateMegalodons(dt){
     m.x = clamp(m.x, 40, WORLD.w-40);
     m.y = clamp(m.y, 40, WORLD.h-40);
     for(var k3=0;k3<islands.length;k3++) pushOut(m, islands[k3].x, islands[k3].y, islands[k3].r + 34);
-    pushOut(m, port.x, port.y, port.r + 34);
+    pushOutPorts(m, 34);
     if(!isFinite(m.x) || !isFinite(m.y)){ sharks.splice(i,1); continue; }
     if(Math.random() < dt*5) puff(m.x - Math.cos(m.angle)*46, m.y - Math.sin(m.angle)*46, 1, '#d6eef7', 0.5);
   }
@@ -4715,7 +4929,9 @@ function buildScene(){
     if(d > 3400) continue;
     pushObj(d, 'island', is);
   }
-  pushObj(camDist(port.x, 14, port.y), 'port', null);
+  for(var pz=0; pz<PORTS.length; pz++){
+    pushObj(camDist(PORTS[pz].x, 14, PORTS[pz].y), 'port', PORTS[pz]);
+  }
 
   for(var c2=0;c2<coins.length;c2++){
     pushObj(camDist(coins[c2].x, 8, coins[c2].y), 'coin', coins[c2]);
@@ -4758,7 +4974,7 @@ function render(){
   for(var i=0;i<objects.length;i++){
     var o = objects[i];
     if(o.kind === 'island') drawIsland3D(o.data);
-    else if(o.kind === 'port') drawPort3D();
+    else if(o.kind === 'port') drawPort3D(o.data);
     else if(o.kind === 'coin') drawCoin3D(o.data);
     else if(o.kind === 'shot') drawShot3D(o.data);
     else if(o.kind === 'enemy') drawEnemy3D(o.data);
@@ -4802,12 +5018,20 @@ function update(dt){
   mouse.wx = apNow.x;
   mouse.wy = apNow.y;
 
-  var d = Math.sqrt(dist2(player.x, player.y, port.x, port.y));
-  var wasNear = G.nearPort;
-  G.nearPort = player.alive && d < port.r + 140;
+  // which harbour is under our lee?
+  var nearP = null, nearPD = Infinity;
+  for(var np=0; np<PORTS.length; np++){
+    var npd = Math.sqrt(dist2(player.x, player.y, PORTS[np].x, PORTS[np].y));
+    if(npd < PORTS[np].r + 140 && npd < nearPD){ nearPD = npd; nearP = PORTS[np]; }
+  }
+  if(!player.alive) nearP = null;
+  var wasNear = G.nearPort, wasP = G.nearPortObj;
+  G.nearPortObj = nearP;
+  G.nearPort = !!nearP;
   if(G.nearPort !== wasNear){
     if(G.nearPort) show('dockPrompt'); else hide('dockPrompt');
   }
+  if(nearP && nearP !== wasP) setDockPrompt(nearP);
 
   // a ship close enough to board
   var bt = boardTarget();
@@ -4908,8 +5132,9 @@ function drawCompass(){
   }
   c.restore();
 
-  // gold dot: which way Port Royal lies
-  var portBearing = Math.atan2(port.y - player.y, port.x - player.x) + Math.PI/2;
+  // gold dot: which way the nearest harbour lies
+  var hb = nearestPort(player.x, player.y);
+  var portBearing = Math.atan2(hb.y - player.y, hb.x - player.x) + Math.PI/2;
   var rel = portBearing - bearing;
   var px = cx + Math.sin(rel)*(r-8), py = cy - Math.cos(rel)*(r-8);
   c.beginPath(); c.arc(px, py, 5, 0, TAU);
@@ -4989,8 +5214,20 @@ function banner(title, sub){
 /* ---------- shop ---------- */
 var shopTab = 'upgrades';
 
-function openShop(){
+var shopPort = PORTS[0];
+function priceOf(base){ return Math.max(1, Math.round(base * (shopPort ? shopPort.price : 1))); }
+
+function setDockPrompt(p){
+  if(!p) return;
+  var k = document.getElementById('dockK');
+  if(k) k.innerHTML = 'Press <b>E</b> to dock at ' + p.name;
+  var t2 = document.getElementById('dockT');
+  if(t2) t2.textContent = 'Tap to dock at ' + p.name;
+}
+
+function openShop(p){
   if(G.state !== 'playing') return;
+  shopPort = p || G.nearPortObj || nearestPort(player.x, player.y);
   G.state = 'docked';
   firing = false;
   resetTouch();
@@ -5023,7 +5260,7 @@ function clearNode(node){
 
 function setTab(tab){
   shopTab = tab;
-  var ids = { upgrades:'tabUpgrades', cosmetics:'tabCosmetics', fleet:'tabFleet' };
+  var ids = { upgrades:'tabUpgrades', cosmetics:'tabCosmetics', fleet:'tabFleet', legends:'tabLegends' };
   for(var k in ids){
     if(!Object.prototype.hasOwnProperty.call(ids, k)) continue;
     var n = document.getElementById(ids[k]);
@@ -5035,6 +5272,10 @@ function setTab(tab){
 function renderShop(){
   var goldEl = document.getElementById('shopGold');
   if(goldEl) goldEl.textContent = save.gold;
+  var titleEl = document.getElementById('shopTitle');
+  if(titleEl) titleEl.textContent = 'Shipyard \u00b7 ' + shopPort.name;
+  var blurbEl = document.getElementById('shopPortBlurb');
+  if(blurbEl) blurbEl.textContent = shopPort.blurb;
   var body = document.getElementById('shopBody');
   if(!body) return;
   clearNode(body);
@@ -5048,7 +5289,7 @@ function renderShop(){
       var u = UPGRADES[key];
       var lvl = save.upgrades[key] | 0;
       var maxed = lvl >= u.max;
-      var cost = u.cost(lvl);
+      var cost = priceOf(u.cost(lvl));
 
       var row = el('div', 'up-row');
       var mainCol = el('div', 'up-main');
@@ -5125,7 +5366,8 @@ function renderShop(){
         }
         b.appendChild(dot);
         b.appendChild(el('span', null, item.name));
-        if(!owned) b.appendChild(el('span', 'price', item.price + 'g'));
+        var ask = priceOf(item.price);
+        if(!owned) b.appendChild(el('span', 'price', ask + 'g'));
         if(equipped) b.appendChild(el('span', 'tag', 'Sailing'));
 
         (function(grp, it, isOwned, price){
@@ -5145,13 +5387,59 @@ function renderShop(){
             renderShop();
             syncHud();
           });
-        })(group, item, owned, item.price);
+        })(group, item, owned, ask);
 
         grid.appendChild(b);
       }
       block.appendChild(grid);
       main.appendChild(block);
     }
+  } else if(shopTab === 'legends'){
+    var here = [];
+    for(var lg=0; lg<LEGENDS.length; lg++) if(LEGENDS[lg].port === shopPort.key) here.push(LEGENDS[lg]);
+    if(!here.length){
+      main.appendChild(el('div', 'up-blurb',
+        'No legends keep this harbour. Tortuga, Nassau and Port Royal each have their own.'));
+    }
+    for(var li=0; li<here.length; li++){
+      (function(L){
+        var owned = (save.legends || []).indexOf(L.id) >= 0;
+        var row = el('div', 'up-row legend-row');
+        var face = el('div', 'legend-face');
+        face.style.background = L.hat;
+        face.textContent = L.name.split(' ').map(function(w){ return w.charAt(0); }).join('').slice(0, 2);
+        var col = el('div', 'up-main');
+        var nm = el('div', 'up-name', L.name);
+        nm.appendChild(el('span', 'legend-tag', L.title));
+        col.appendChild(nm);
+        col.appendChild(el('div', 'up-blurb', L.blurb));
+        var btn = el('button', 'buy-btn');
+        var ask = priceOf(L.price);
+        if(owned){ btn.textContent = 'Aboard'; btn.disabled = true; }
+        else { btn.textContent = ask + 'g'; if(save.gold < ask) btn.disabled = true; }
+        btn.addEventListener('click', function(){
+          if(owned || save.gold < ask) return;
+          save.gold -= ask;
+          save.legends = (save.legends || []).concat([L.id]);
+          persist();
+          sfx('buy');
+          if(player.alive){
+            var st2 = stats();
+            var gained = Math.max(0, st2.maxHp - player.maxHp);
+            player.maxHp = st2.maxHp;
+            player.hp = Math.min(player.maxHp, player.hp + gained);
+          }
+          renderShop();
+          syncHud();
+        });
+        row.appendChild(face);
+        row.appendChild(col);
+        row.appendChild(btn);
+        main.appendChild(row);
+      })(here[li]);
+    }
+    main.appendChild(el('div', 'up-blurb',
+      'A legend sails with you for good, and their edge stacks with every other one aboard.'));
   } else {
     if(!fleet.length){
       main.appendChild(el('div', 'up-blurb',
@@ -5163,7 +5451,7 @@ function renderShop(){
         var col = el('div', 'up-main');
         col.appendChild(el('div', 'up-name', ship.name + ' \u00b7 ' + ship.type));
         col.appendChild(el('div', 'up-blurb', ship.mode === 'trade'
-          ? 'Trading at Port Royal \u2014 sends a few doubloons home every so often'
+          ? 'Trading at ' + nearestPort(ship.x, ship.y).name + ' \u2014 sends a few doubloons home every so often'
           : 'Sailing in your wake, guns ready'));
         var btn = el('button', 'buy-btn', ship.mode === 'trade' ? 'Follow me' : 'Send trading');
         btn.addEventListener('click', function(){
@@ -5200,11 +5488,12 @@ function renderShop(){
   if(repair){
     var missing = Math.max(0, Math.ceil(player.maxHp - player.hp));
     var cost = Math.ceil(missing * 0.8);
+    var cost = priceOf(Math.ceil(missing * 0.8));
     if(missing <= 0){
       repair.textContent = 'Hull is sound';
       repair.disabled = true;
     } else {
-      repair.textContent = 'Repair ' + missing + ' hull · ' + cost + 'g';
+      repair.textContent = 'Repair ' + missing + ' hull · ' + priceOf(Math.ceil(missing * 0.8)) + 'g';
       repair.disabled = save.gold < cost;
     }
   }
@@ -5260,7 +5549,7 @@ function drawPreview(pc){
 /* ---------- ship's name, title screen, new game ---------- */
 function shipName(){ return (save.name && save.name.trim()) || 'Windward'; }
 function hasProgress(){
-  return save.gold > 0 || crewRank() > 0 || (save.krakenWins|0) > 0 || (save.bestWave|0) > 0;
+  return save.gold > 0 || crewRank() > 0 || (save.krakenWins|0) > 0 || (save.bestWave|0) > 0 || (save.legends || []).length > 0;
 }
 var newGameArmed = false;
 function syncTitle(){
@@ -5283,6 +5572,8 @@ function syncTitle(){
     var bits = [];
     if(save.gold > 0) bits.push(save.gold + ' gold');
     if(crewRank() > 0) bits.push('ship rank ' + crewRank());
+    if((save.legends || []).length) bits.push(save.legends.length + ' legends aboard');
+    bits.push(PORTS.length + ' harbours');
     st.textContent = bits.length
       ? bits.join(' \u00b7 ') + ' \u00b7 saved on this device'
       : 'Gold, upgrades and paintwork are saved on this device.';
@@ -5321,7 +5612,7 @@ function init(){
 
   var dockTap = document.getElementById('dockPrompt');
   if(dockTap) dockTap.addEventListener('click', function(){
-    if(G.state === 'playing' && G.nearPort) openShop();
+    if(G.state === 'playing' && G.nearPort) openShop(G.nearPortObj);
   });
   var boardTap = document.getElementById('boardPrompt');
   if(boardTap) boardTap.addEventListener('click', function(){
@@ -5403,7 +5694,7 @@ function init(){
   var repair = document.getElementById('repairBtn');
   if(repair) repair.addEventListener('click', function(){
     var missing = Math.max(0, Math.ceil(player.maxHp - player.hp));
-    var cost = Math.ceil(missing * 0.8);
+    var cost = priceOf(Math.ceil(missing * 0.8));
     if(missing <= 0 || save.gold < cost) return;
     save.gold -= cost;
     player.hp = player.maxHp;
@@ -5413,6 +5704,8 @@ function init(){
     syncHud();
   });
 
+  var tl = document.getElementById('tabLegends');
+  if(tl) tl.addEventListener('click', function(){ setTab('legends'); });
   var tu = document.getElementById('tabUpgrades');
   if(tu) tu.addEventListener('click', function(){ setTab('upgrades'); });
   var tc = document.getElementById('tabCosmetics');
