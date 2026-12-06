@@ -475,7 +475,7 @@ var G = {
 var player = {
   x:0, y:0, angle:Math.PI/2, vx:0, vy:0,
   hp:100, maxHp:100, reload:0, radius:24, alive:true, hitFlash:0,
-  sail:1, knots:0, lastHit:0
+  sail:1, knots:0, lastHit:0, crew:[]
 };
 
 /* ---------------- sail handling ---------------- */
@@ -499,7 +499,7 @@ function updateSailUi(){
   if(lab) lab.textContent = SAIL_NAMES[player.sail];
 }
 
-var enemies = [], shots = [], coins = [], parts = [], texts = [];
+var enemies = [], shots = [], coins = [], parts = [], texts = [], fliers = [];
 
 var ENEMY_TYPES = {
   sloop:   { hp:26, accel:340, turn:1.95, radius:21, damage:5,  reload:2.1, gold:16, scale:0.82, range:400, sails:'#cfc6ae', hull:'#4a3324' },
@@ -709,6 +709,7 @@ function startRun(){
   enemies.length = 0; shots.length = 0; coins.length = 0; parts.length = 0; texts.length = 0;
   G.spawnTimer = 3; G.shake = 0;
   player.sail = 1;
+  player.crew = makeCrew(4);
   updateSailUi();
 
   hide('titleScreen'); hide('shop'); hide('deadScreen');
@@ -736,7 +737,8 @@ function spawnEnemy(type){
     x:x, y:y, angle: rand(0,TAU), vx:0, vy:0,
     type:type, hp: t.hp*hpScale, maxHp: t.hp*hpScale,
     reload: rand(0.6, 1.8), radius: t.radius,
-    hitFlash: 0
+    hitFlash: 0,
+    crew: makeCrew(type === 'galleon' ? 5 : (type === 'frigate' ? 4 : 3))
   });
 }
 
@@ -929,6 +931,7 @@ function updateShots(dt){
         if(dist2(s.x,s.y,e.x,e.y) < (e.radius+8)*(e.radius+8)){
           e.hp -= s.dmg;
           e.hitFlash = 0.18;
+          blastCrew(e, s.x, s.y, e.radius + 12, ENEMY_TYPES[e.type].scale);
           boom(s.x, s.y, 8, '#ffbe66');
           sfx('hit');
           dead = true;
@@ -943,6 +946,7 @@ function updateShots(dt){
         player.hp -= s.dmg;
         player.hitFlash = 0.28;
         player.lastHit = G.time;
+        blastCrew(player, s.x, s.y, 22, 1);
         G.shake = Math.min(14, G.shake + 5);
         boom(s.x, s.y, 10, '#ff9a4d');
         ring(s.x, s.y, '#ffc2b0', 40);
@@ -966,6 +970,7 @@ function killEnemy(index){
     var a = rand(0,TAU), sp = rand(40,140);
     coins.push({ x:e.x, y:e.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:0, value: Math.ceil(t.gold/5) });
   }
+  blastCrew(e, e.x, e.y, 999, ENEMY_TYPES[e.type].scale);
   enemies.splice(index,1);
   sfx('hit');
 }
@@ -1798,6 +1803,174 @@ function drawPort3D(){
   }
 }
 
+/* ---------- the little dudes on deck ---------- */
+var CREW_COLOURS = ['#e2564a', '#3f7fbf', '#f2c14e', '#5cb37a', '#d9824b'];
+
+function makeCrew(n){
+  var crew = [];
+  for(var i=0;i<n;i++){
+    crew.push({
+      u: rand(-27, 27), v: rand(-9.5, 9.5),
+      phase: rand(0, TAU), colour: CREW_COLOURS[i % CREW_COLOURS.length],
+      alive: true, respawn: 0
+    });
+  }
+  return crew;
+}
+
+function crewWorld(ship, c, scale){
+  var ca = Math.cos(ship.angle), sa = Math.sin(ship.angle);
+  return {
+    x: ship.x + (c.u*ca - c.v*sa)*scale,
+    z: ship.y + (c.u*sa + c.v*ca)*scale
+  };
+}
+
+function flingDude(x, z, colour, scale){
+  fliers.push({
+    x:x, z:z, h: 12*scale + rand(0, 5),
+    vx: Math.cos(rand(0,TAU))*rand(24, 82),
+    vz: Math.sin(rand(0,TAU))*rand(24, 82),
+    vh: rand(85, 145),
+    rot: rand(0, TAU), spin: rand(-10, 10),
+    life: 2.6, max: 2.6,
+    colour: colour || '#e2564a', scale: scale || 1
+  });
+  boom(x, z, 3, '#ffe2b0');
+  if(Math.random() < 0.35){
+    texts.push({ x:x, y:z, text:'AAAH!', life:1.1, max:1.1, color:'#fff0c8' });
+  }
+}
+
+// every cannonball that lands on a ship takes the sailors near it with it
+function blastCrew(ship, x, y, radius, scale){
+  if(!ship.crew || !ship.crew.length) return;
+  for(var i=0;i<ship.crew.length;i++){
+    var c = ship.crew[i];
+    if(!c.alive) continue;
+    var w = crewWorld(ship, c, scale || 1);
+    var dx = w.x - x, dz = w.z - y;
+    if(dx*dx + dz*dz < radius*radius){
+      c.alive = false;
+      c.respawn = rand(6, 11);
+      flingDude(w.x, w.z, c.colour, scale || 1);
+    }
+  }
+}
+
+function updateCrew(dt){
+  for(var s=-1;s<enemies.length;s++){
+    var ship = s < 0 ? player : enemies[s];
+    if(!ship.crew) continue;
+    var scale = s < 0 ? 1 : (ENEMY_TYPES[ship.type] ? ENEMY_TYPES[ship.type].scale : 1);
+    for(var i=0;i<ship.crew.length;i++){
+      var c = ship.crew[i];
+      if(c.alive) continue;
+      c.respawn -= dt;
+      if(c.respawn <= 0){
+        c.alive = true;
+        c.u = rand(-27, 27); c.v = rand(-9.5, 9.5);
+        c.phase = rand(0, TAU);
+        var w = crewWorld(ship, c, scale);
+        ring(w.x, w.z, 'rgba(255,243,200,0.8)', 20);
+      }
+    }
+  }
+}
+
+function updateFliers(dt){
+  for(var i=fliers.length-1;i>=0;i--){
+    var f = fliers[i];
+    f.life -= dt;
+    f.x += f.vx*dt; f.z += f.vz*dt;
+    f.h += f.vh*dt;
+    f.vh -= 300*dt;
+    f.rot += f.spin*dt;
+    f.vx *= Math.exp(-0.7*dt); f.vz *= Math.exp(-0.7*dt);
+    if(f.h <= 0 || f.life <= 0){
+      if(f.h <= 0) splash(f.x, f.z);
+      fliers.splice(i,1);
+    }
+  }
+}
+
+function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
+  var h = 7.4*unitPx;
+  if(h < 3.2) return;
+  var w = h*0.44;
+  ctx.save();
+  ctx.translate(px, py);
+  if(rot) ctx.rotate(rot);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // legs
+  ctx.strokeStyle = '#2b3a46';
+  ctx.lineWidth = Math.max(0.8, h*0.14);
+  ctx.beginPath();
+  ctx.moveTo(-w*0.16, -h*0.24); ctx.lineTo(-w*0.26 - wobble*w*0.22, 0);
+  ctx.moveTo(w*0.16, -h*0.24); ctx.lineTo(w*0.26 + wobble*w*0.22, 0);
+  ctx.stroke();
+
+  // torso
+  ctx.beginPath();
+  ctx.rect(-w*0.42, -h*0.62, w*0.84, h*0.4);
+  ctx.fillStyle = colour;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(0.7, h*0.085);
+  ctx.stroke();
+
+  // arms
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(0.7, h*0.1);
+  ctx.beginPath();
+  ctx.moveTo(-w*0.38, -h*0.56); ctx.lineTo(-w*0.72, -h*0.3 + wobble*h*0.08);
+  ctx.moveTo(w*0.38, -h*0.56); ctx.lineTo(w*0.72, -h*0.3 - wobble*h*0.08);
+  ctx.stroke();
+
+  // head + bandana
+  ctx.beginPath();
+  ctx.arc(0, -h*0.76, h*0.155, 0, TAU);
+  ctx.fillStyle = '#efc39a'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(0.7, h*0.08); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -h*0.79, h*0.16, Math.PI*1.05, Math.PI*1.95);
+  ctx.fillStyle = '#22323d'; ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCrewOnShip(ship, angle, scale){
+  var crew = ship.crew;
+  if(!crew || !crew.length) return;
+  var list = [];
+  for(var i=0;i<crew.length;i++){
+    var c = crew[i];
+    if(!c.alive) continue;
+    var sway = Math.sin(G.time*1.6 + c.phase)*2.6;
+    var w = crewWorld(ship, { u: c.u + sway, v: c.v }, scale);
+    var p = project(w.x, 9.4*scale, w.z);
+    if(!p) continue;
+    list.push({ p:p, d: p.d, c:c, sway: sway });
+  }
+  list.sort(function(a,b){ return b.d - a.d; });
+  for(var k=0;k<list.length;k++){
+    var bob = Math.abs(Math.sin(G.time*2.2 + list[k].c.phase)) * 0.9;
+    drawCrewFigure(list[k].p.x, list[k].p.y - bob*list[k].p.s,
+      list[k].p.s*scale, list[k].c.colour,
+      Math.sin(G.time*1.9 + list[k].c.phase) * 0.5, 0);
+  }
+}
+
+function drawFlier3D(f){
+  var p = project(f.x, Math.max(0.6, f.h), f.z);
+  if(!p) return;
+  ctx.globalAlpha = clamp(f.life/f.max, 0, 1);
+  drawCrewFigure(p.x, p.y, p.s*f.scale, f.colour, 0.8, f.rot);
+  ctx.globalAlpha = 1;
+}
+
 /* ---------- ships ---------- */
 var SHIP_MESH = (function(){
   var outline = [[38,0],[22,-13],[-8,-15],[-28,-12],[-34,0],[-28,12],[-8,15],[22,13]];
@@ -1892,6 +2065,8 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
     var br = faceBright(face.pts);
     drawPoly3D(face.pts, shipPartColour(face.part, col, br), INK, 1.9);
   }
+
+  drawCrewOnShip(ship, angle, scale);
 
   // flag with a little wave
   var fl = Math.sin(G.time*3 + ship.x*0.01)*3;
@@ -2161,6 +2336,9 @@ function buildScene(){
     var en = enemies[e2];
     pushObj(camDist(en.x, 14, en.y), 'enemy', en);
   }
+  for(var f2=0;f2<fliers.length;f2++){
+    pushObj(camDist(fliers[f2].x, fliers[f2].h, fliers[f2].z), 'flier', fliers[f2]);
+  }
   pushObj(camDist(player.x, 14, player.y), 'player', null);
 
   for(var p2=0;p2<parts.length;p2++){
@@ -2185,6 +2363,7 @@ function render(){
     else if(o.kind === 'coin') drawCoin3D(o.data);
     else if(o.kind === 'shot') drawShot3D(o.data);
     else if(o.kind === 'enemy') drawEnemy3D(o.data);
+    else if(o.kind === 'flier') drawFlier3D(o.data);
     else if(o.kind === 'player') drawPlayer3D();
     else if(o.kind === 'part') drawParticle3D(o.data);
   }
@@ -2208,6 +2387,7 @@ function update(dt){
   updateShots(dt);
   updateCoins(dt);
   updateSea(dt);
+  updateCrew(dt);
 
   var apNow = aimPoint();
   mouse.wx = apNow.x;
@@ -2233,6 +2413,7 @@ function frame(t){
   G.time += dt;
   if(G.state === 'playing') update(dt);
   updateParticles(dt);
+  updateFliers(dt);
   updateCamera(dt);
   render();
 }
@@ -2567,6 +2748,7 @@ function init(){
   player.y = port.y + port.r + 230;
   player.angle = Math.PI/2;
   player.sail = 1;
+  player.crew = makeCrew(4);
   updateWind(0.01);
   updateSailUi();
   G.cam.x = clamp(player.x - W/2, 0, Math.max(0, WORLD.w - W));
