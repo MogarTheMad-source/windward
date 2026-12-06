@@ -1806,14 +1806,31 @@ function drawPort3D(){
 /* ---------- the little dudes on deck ---------- */
 var CREW_COLOURS = ['#e2564a', '#3f7fbf', '#f2c14e', '#5cb37a', '#d9824b'];
 
+// every sailor has a job on deck, and gets a new one every so often
+var CREW_JOB_IDS = ['haul', 'scrub', 'look', 'gun', 'rig'];
+
+function assignJob(c){
+  var j = CREW_JOB_IDS[(Math.random()*CREW_JOB_IDS.length)|0];
+  c.job = j;
+  c.jobT = rand(7, 14);
+  var side = Math.random() < 0.5 ? -1 : 1;
+  if(j === 'look'){ c.tu = 25.5; c.tv = rand(-2.2, 2.2); }
+  else if(j === 'rig'){ c.tu = rand(-8.5, -5); c.tv = rand(-5, 5); }
+  else if(j === 'scrub'){ c.tu = rand(-11, 22); c.tv = rand(-3.4, 3.4); }
+  else { c.tu = rand(-17, 17); c.tv = side*8.4; }
+}
+
 function makeCrew(n){
   var crew = [];
   for(var i=0;i<n;i++){
-    crew.push({
+    var c = {
       u: rand(-27, 27), v: rand(-9.5, 9.5),
       phase: rand(0, TAU), colour: CREW_COLOURS[i % CREW_COLOURS.length],
-      alive: true, respawn: 0
-    });
+      alive: true, respawn: 0, job: 'look', jobT: 0, tu: 0, tv: 0
+    };
+    assignJob(c);
+    c.u = c.tu; c.v = c.tv;
+    crew.push(c);
   }
   return crew;
 }
@@ -1865,14 +1882,29 @@ function updateCrew(dt){
     var scale = s < 0 ? 1 : (ENEMY_TYPES[ship.type] ? ENEMY_TYPES[ship.type].scale : 1);
     for(var i=0;i<ship.crew.length;i++){
       var c = ship.crew[i];
-      if(c.alive) continue;
-      c.respawn -= dt;
-      if(c.respawn <= 0){
-        c.alive = true;
-        c.u = rand(-27, 27); c.v = rand(-9.5, 9.5);
-        c.phase = rand(0, TAU);
-        var w = crewWorld(ship, c, scale);
-        ring(w.x, w.z, 'rgba(255,243,200,0.8)', 20);
+      if(!c.alive){
+        c.respawn -= dt;
+        if(c.respawn <= 0){
+          c.alive = true;
+          c.u = rand(-27, 27); c.v = rand(-9.5, 9.5);
+          c.phase = rand(0, TAU);
+          assignJob(c);
+          var w = crewWorld(ship, c, scale);
+          ring(w.x, w.z, 'rgba(255,243,200,0.8)', 20);
+        }
+        continue;
+      }
+      // pick a new job now and then, and walk over to where it gets done
+      c.jobT -= dt;
+      if(c.jobT <= 0) assignJob(c);
+      var du = c.tu - c.u, dv = c.tv - c.v;
+      var dl = Math.sqrt(du*du + dv*dv);
+      if(dl > 0.25){
+        var stepLen = Math.min(dl, 7.5*dt);
+        c.u += (du/dl)*stepLen;
+        c.v += (dv/dl)*stepLen;
+      } else {
+        c.u = c.tu; c.v = c.tv;
       }
     }
   }
@@ -1894,10 +1926,17 @@ function updateFliers(dt){
   }
 }
 
-function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
-  var h = 11.2*unitPx;
+function drawCrewFigure(px, py, unitPx, colour, wobble, rot, job, phase){
+  var h = 11.2*unitPx*(job === 'gun' ? 0.86 : 1);
   if(h < 3.2) return;
   var w = h*0.44;
+  var work = Math.sin((phase || 0)*2.6);
+  var lean = 0;
+  if(job === 'scrub') lean = 0.34;
+  else if(job === 'haul') lean = -0.18 + work*0.05;
+  else if(job === 'gun') lean = 0.12;
+  else if(job === 'look') lean = -0.04;
+
   ctx.save();
   ctx.translate(px, py);
   if(rot) ctx.rotate(rot);
@@ -1912,6 +1951,14 @@ function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
   ctx.moveTo(w*0.16, -h*0.24); ctx.lineTo(w*0.26 + wobble*w*0.22, 0);
   ctx.stroke();
 
+  // from the waist up they bend into whatever job they are on
+  ctx.save();
+  if(lean){
+    ctx.translate(0, -h*0.2);
+    ctx.rotate(lean);
+    ctx.translate(0, h*0.2);
+  }
+
   // torso
   ctx.beginPath();
   ctx.rect(-w*0.42, -h*0.62, w*0.84, h*0.4);
@@ -1921,12 +1968,32 @@ function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
   ctx.lineWidth = Math.max(0.7, h*0.085);
   ctx.stroke();
 
+  // hands, doing the job
+  var lh = { x: -w*0.72, y: -h*0.3 + wobble*h*0.08 };
+  var rh = { x:  w*0.72, y: -h*0.3 - wobble*h*0.08 };
+  if(job === 'haul'){
+    lh = { x: -w*0.5, y: -h*0.64 + work*h*0.06 };
+    rh = { x:  w*0.5, y: -h*0.64 + work*h*0.06 };
+  } else if(job === 'scrub'){
+    lh = { x: w*0.3, y: -h*0.46 };
+    rh = { x: w*0.84, y: -h*0.1 + work*h*0.05 };
+  } else if(job === 'look'){
+    rh = { x: w*0.42, y: -h*0.79 };
+    lh = { x: -w*0.58, y: -h*0.24 };
+  } else if(job === 'gun'){
+    lh = { x: -w*0.5, y: -h*0.42 + work*h*0.05 };
+    rh = { x:  w*0.5, y: -h*0.42 + work*h*0.05 };
+  } else if(job === 'rig'){
+    lh = { x: -w*0.46, y: -h*0.94 + work*h*0.05 };
+    rh = { x:  w*0.46, y: -h*0.94 + work*h*0.05 };
+  }
+
   // arms
   ctx.strokeStyle = INK;
   ctx.lineWidth = Math.max(0.7, h*0.1);
   ctx.beginPath();
-  ctx.moveTo(-w*0.38, -h*0.56); ctx.lineTo(-w*0.72, -h*0.3 + wobble*h*0.08);
-  ctx.moveTo(w*0.38, -h*0.56); ctx.lineTo(w*0.72, -h*0.3 - wobble*h*0.08);
+  ctx.moveTo(-w*0.38, -h*0.56); ctx.lineTo(lh.x, lh.y);
+  ctx.moveTo(w*0.38, -h*0.56); ctx.lineTo(rh.x, rh.y);
   ctx.stroke();
 
   // head + bandana
@@ -1938,6 +2005,43 @@ function drawCrewFigure(px, py, unitPx, colour, wobble, rot){
   ctx.arc(0, -h*0.79, h*0.16, Math.PI*1.05, Math.PI*1.95);
   ctx.fillStyle = '#22323d'; ctx.fill();
 
+  // what they are holding
+  if(job === 'haul'){
+    ctx.strokeStyle = '#e8d9ac';
+    ctx.lineWidth = Math.max(0.6, h*0.05);
+    ctx.beginPath();
+    ctx.moveTo(lh.x, lh.y); ctx.lineTo(lh.x + w*0.2, lh.y - h*0.55);
+    ctx.moveTo(rh.x, rh.y); ctx.lineTo(rh.x + w*0.24, rh.y - h*0.5);
+    ctx.stroke();
+  } else if(job === 'scrub'){
+    ctx.strokeStyle = '#7d5a33';
+    ctx.lineWidth = Math.max(0.7, h*0.06);
+    ctx.beginPath(); ctx.moveTo(rh.x, rh.y); ctx.lineTo(rh.x + w*0.3, 0); ctx.stroke();
+    ctx.strokeStyle = '#efe3c4';
+    ctx.lineWidth = Math.max(0.9, h*0.1);
+    ctx.beginPath(); ctx.moveTo(rh.x + w*0.24, 0); ctx.lineTo(rh.x + w*0.42, 0); ctx.stroke();
+  } else if(job === 'look'){
+    ctx.strokeStyle = '#e2b453';
+    ctx.lineWidth = Math.max(1, h*0.09);
+    ctx.beginPath();
+    ctx.moveTo(rh.x, rh.y); ctx.lineTo(rh.x + w*0.4, rh.y - h*0.02);
+    ctx.stroke();
+  } else if(job === 'gun'){
+    ctx.strokeStyle = '#9a7238';
+    ctx.lineWidth = Math.max(0.8, h*0.06);
+    ctx.beginPath();
+    ctx.moveTo(w*0.1, -h*0.42); ctx.lineTo(w*1.5, -h*0.36 + work*h*0.05);
+    ctx.stroke();
+  } else if(job === 'rig'){
+    ctx.strokeStyle = '#e8d9ac';
+    ctx.lineWidth = Math.max(0.6, h*0.045);
+    ctx.beginPath();
+    ctx.moveTo(lh.x, lh.y); ctx.lineTo(lh.x - w*0.1, lh.y - h*0.4);
+    ctx.moveTo(rh.x, rh.y); ctx.lineTo(rh.x + w*0.1, rh.y - h*0.4);
+    ctx.stroke();
+  }
+
+  ctx.restore();
   ctx.restore();
 }
 
@@ -1959,7 +2063,8 @@ function drawCrewOnShip(ship, angle, scale){
     var bob = Math.abs(Math.sin(G.time*2.2 + list[k].c.phase)) * 0.9;
     drawCrewFigure(list[k].p.x, list[k].p.y - bob*list[k].p.s,
       list[k].p.s*scale, list[k].c.colour,
-      Math.sin(G.time*1.9 + list[k].c.phase) * 0.5, 0);
+      Math.sin(G.time*1.9 + list[k].c.phase) * 0.5, 0,
+      list[k].c.job, G.time*2.2 + list[k].c.phase);
   }
 }
 
@@ -2003,6 +2108,142 @@ function shipPartColour(part, col, br){
   if(part === 'hullDark') return shade(col.hull, -0.42);
   if(part === 'sail') return br > 0.06 ? col.sails : shade(col.sails, -0.22);
   return col.hull;
+}
+
+function mixPt(a, b, t){
+  return { x: a.x + (b.x-a.x)*t, y: a.y + (b.y-a.y)*t };
+}
+function screenSegment(a, b, colour, lw){
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+}
+
+// planking, ports, rails, cabin and rigging — the bits that make a hull read as a ship
+function drawShipDetail(col, toW, hullFaces, len, scale, centreD){
+  var trim = col.trim || '#c39a3e';
+  var i, t;
+
+  // ---- the hull sides we can see
+  for(i=0;i<hullFaces.length;i++){
+    var q = hullFaces[i];
+    var hx = (q[0][0]+q[1][0]+q[2][0]+q[3][0])*0.25;
+    var hy = (q[0][1]+q[1][1]+q[2][1]+q[3][1])*0.25;
+    var hz = (q[0][2]+q[1][2]+q[2][2]+q[3][2])*0.25;
+    if(camDist(hx, hy, hz) >= centreD - 1) continue;   // far side is hidden
+    var a0 = project(q[0][0],q[0][1],q[0][2]);
+    var a1 = project(q[1][0],q[1][1],q[1][2]);
+    var b0 = project(q[3][0],q[3][1],q[3][2]);
+    var b1 = project(q[2][0],q[2][1],q[2][2]);
+    if(!a0 || !a1 || !b0 || !b1) continue;
+    var topLen = Math.hypot(a1.x-a0.x, a1.y-a0.y) || 1;
+
+    // plank seams down the side
+    for(t=0.3;t<0.8;t+=0.3){
+      screenSegment(mixPt(a0,a1,t), mixPt(b0,b1,t), 'rgba(24,15,9,0.32)', Math.max(0.7, len*0.007));
+    }
+    // brass strake under the rail
+    screenSegment(mixPt(a0,a1,0.1), mixPt(b0,b1,0.1), trim, Math.max(1, len*0.013));
+
+    // gun ports with the guns looking out, on the long sides only
+    if(topLen > len*0.28){
+      for(var g=0; g<2; g++){
+        var gt = 0.32 + g*0.36;
+        var pa = mixPt(a0,a1,gt), pb = mixPt(b0,b1,gt);
+        var pcx = (pa.x+pb.x)*0.5, pcy = (pa.y+pb.y)*0.5;
+        var ux = (a1.x-a0.x)/topLen, uy = (a1.y-a0.y)/topLen;
+        var vx = pb.x-pa.x, vy = pb.y-pa.y;
+        var vl = Math.hypot(vx,vy) || 1;
+        var pw = Math.max(2, topLen*0.05), ph = Math.max(2, vl*0.4);
+        ctx.beginPath();
+        ctx.moveTo(pcx - ux*pw*0.5 - (vx/vl)*ph*0.5, pcy - uy*pw*0.5 - (vy/vl)*ph*0.5);
+        ctx.lineTo(pcx + ux*pw*0.5 - (vx/vl)*ph*0.5, pcy + uy*pw*0.5 - (vy/vl)*ph*0.5);
+        ctx.lineTo(pcx + ux*pw*0.5 + (vx/vl)*ph*0.5, pcy + uy*pw*0.5 + (vy/vl)*ph*0.5);
+        ctx.lineTo(pcx - ux*pw*0.5 + (vx/vl)*ph*0.5, pcy - uy*pw*0.5 + (vy/vl)*ph*0.5);
+        ctx.closePath();
+        ctx.fillStyle = '#191310'; ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, Math.max(0.8, Math.min(pw, ph)*0.3), 0, TAU);
+        ctx.fillStyle = '#0d1014'; ctx.fill();
+        ctx.strokeStyle = trim; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+    }
+  }
+
+  // ---- deck: planking, hatch, rails down both sides
+  if(len > 64){
+    for(var d=-6; d<=6; d+=6){
+      strokeLine3D(toW([32, 9.12, d]), toW([-26, 9.12, d]), 'rgba(30,20,12,0.22)', 0.02);
+    }
+    drawPoly3D([toW([9,9.14,-5]), toW([17,9.14,-5]), toW([17,9.14,5]), toW([9,9.14,5])],
+      shade(col.deck, -0.34), INK, 1.1);
+    for(var sd=-1; sd<=1; sd+=2){
+      strokeLine3D(toW([21, 12.2, sd*14.2]), toW([-27, 12.2, sd*14.2]), trim, 0.05);
+      for(var pu=19; pu>=-26; pu-=8.5){
+        strokeLine3D(toW([pu, 9.1, sd*14.2]), toW([pu, 12.2, sd*14.2]), shade(col.hull, -0.1), 0.035);
+      }
+    }
+  }
+
+  // ---- stern cabin with lit windows
+  if(len > 74){
+    var cu0 = -33.5, cu1 = -21.5, cv0 = -8.5, cv1 = 8.5, cy0 = 9, cy1 = 14.6;
+    var cab = [
+      { pts: [[cu0,cy1,cv0],[cu1,cy1,cv0],[cu1,cy1,cv1],[cu0,cy1,cv1]], c: shade(col.deck, 0.16) },
+      { pts: [[cu0,cy1,cv0],[cu0,cy1,cv1],[cu0,cy0,cv1],[cu0,cy0,cv0]], c: shade(col.hull, 0.04) },
+      { pts: [[cu0,cy1,cv0],[cu1,cy1,cv0],[cu1,cy0,cv0],[cu0,cy0,cv0]], c: shade(col.hull, -0.12) },
+      { pts: [[cu0,cy1,cv1],[cu1,cy1,cv1],[cu1,cy0,cv1],[cu0,cy0,cv1]], c: shade(col.hull, -0.4) }
+    ];
+    for(var ci=0;ci<cab.length;ci++){
+      var cw = [], cxs = 0, cys = 0, czs = 0;
+      for(var cj=0;cj<cab[ci].pts.length;cj++){
+        var cpt = toW(cab[ci].pts[cj]);
+        cw.push(cpt);
+        cxs += cpt[0]; cys += cpt[1]; czs += cpt[2];
+      }
+      cab[ci].w = cw;
+      cab[ci].d = camDist(cxs/4, cys/4, czs/4);
+    }
+    cab.sort(function(p1,p2){ return p2.d - p1.d; });
+    for(var ck=0;ck<cab.length;ck++) drawPoly3D(cab[ck].w, cab[ck].c, INK, 1.8);
+    for(var wi=-1; wi<=1; wi+=2){
+      var wp = toW([cu0 - 0.3, 11.6, wi*3.4]);
+      screenCircle(wp[0], wp[1], wp[2], 0.95*scale, '#ffd88a', INK, 1);
+    }
+  }
+
+  // ---- bowsprit, figurehead and the stays running up to the masts
+  if(len > 58){
+    strokeLine3D(toW([33, 11, 0]), toW([57, 16, 0]), INK, 0.2);
+    strokeLine3D(toW([33, 11, 0]), toW([57, 16, 0]), '#6b4a2c', 0.12);
+    strokeLine3D(toW([57, 16, 0]), toW([13, 60, 0]), 'rgba(26,19,13,0.35)', 0.016);
+    var fh = toW([36.5, 11.6, 0]);
+    screenCircle(fh[0], fh[1], fh[2], 1.5*scale, trim, INK, 1);
+  }
+  if(len > 70){
+    var rig = 'rgba(26,19,13,0.4)';
+    strokeLine3D(toW([13, 78, 0]), toW([13, 9, 13]), rig, 0.016);
+    strokeLine3D(toW([13, 78, 0]), toW([13, 9, -13]), rig, 0.016);
+    strokeLine3D(toW([13, 78, 0]), toW([31, 9, 0]), rig, 0.02);
+    strokeLine3D(toW([-7, 68, 0]), toW([-31, 14, 0]), rig, 0.02);
+    strokeLine3D(toW([-37, 80, 0]), toW([-34, 9, 11]), rig, 0.016);
+  }
+
+  // ---- barrels and a coil of rope lashed to the deck
+  if(len > 92){
+    var barrels = [[25, 6.5], [19, -6.5], [-16, 7]];
+    for(var bi=0;bi<barrels.length;bi++){
+      var bp = toW([barrels[bi][0], 9, barrels[bi][1]]);
+      screenCircle(bp[0], bp[1] + 1.6*scale, bp[2], 1.7*scale, '#8a5c33', INK, 1.1);
+      screenCircle(bp[0], bp[1] + 2.7*scale, bp[2], 0.75*scale, '#a9744a', INK, 0.9);
+    }
+    var coil = toW([-13, 9.2, 3.5]);
+    screenCircle(coil[0], coil[1], coil[2], 1.9*scale, null, 'rgba(232,217,172,0.75)', 1);
+  }
 }
 
 function drawShipObject(ship, col, angle, scale, isPlayer){
@@ -2060,11 +2301,15 @@ function drawShipObject(ship, col, angle, scale, isPlayer){
   }
   list.sort(function(p1,p2){ return p2.d - p1.d; });
 
+  var hullFaces = [];
   for(var k=0;k<list.length;k++){
     var face = list[k];
     var br = faceBright(face.pts);
     drawPoly3D(face.pts, shipPartColour(face.part, col, br), INK, 1.9);
+    if(face.part === 'hull') hullFaces.push(face.pts);
   }
+
+  if(projectedLen > 50) drawShipDetail(col, toW, hullFaces, projectedLen, scale, centreD);
 
   drawCrewOnShip(ship, angle, scale);
 
@@ -2128,6 +2373,7 @@ function drawPlayer3D(){
     deck: '#7d5a33',
     sails: cosSwatch('sails'),
     flag: '#12202b',
+    trim: cosSwatch('trim'),
     emblem: save.cosmetics.flag
   }, player.angle, 1, true);
 }
